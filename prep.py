@@ -80,8 +80,8 @@ def main():
         for ap in audio_parts:
             os.remove(ap)
 
-    for name in sorted(os.listdir(ROOT)):
-        if name.startswith("clip_") and name.lower().endswith((".wav", ".mp3", ".m4a")):
+    for name in ("clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
+                 "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav"):
             to_pcm(os.path.join(ROOT, name),
                    os.path.join(BUILD, "audio", "reply_" + name + ".pcm"))
 

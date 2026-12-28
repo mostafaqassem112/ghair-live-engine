@@ -81,21 +81,46 @@ class Program:
         return np.clip(out, -1.0, 1.0)
 
 
+# Only these eight clips may ever reach the stream. Anything else is refused,
+# so no other code path can put audio on the air.
+ALLOWED_CLIPS = {
+    "clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
+    "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav",
+}
+
+# Comments that are never answered from the bank: money, complaints, abuse,
+# anything about a real person, and any request for a file, link or contact.
 BLOCKED = re.compile(
     r"(فلوس|تمويل|تحويل|حساب|بنك|فيزا|كريدت|اشتكي|شكوى|هاك|اختراق|سيء|زبالة|كره|"
-    r"مصطفى|mostafa|رقم|عنوان|بيتك|فين ساكن)", re.IGNORECASE)
+    r"مصطفى|mostafa|رقم|عنوان|بيتك|فين ساكن|"
+    r"http|www\.|\.com|\.net|لينك|رابط|ملف|صوره|صورة|ابعت|ابعث|حمّل|حمل|تحميل|"
+    r"ايميل|إيميل|باسورد|باسوورد|password|email|file|link|download|send me)",
+    re.IGNORECASE)
 
 
 def pick_reply(text, rules):
+    """Return one of the eight allowed clips, or None. Never anything else."""
     t = (text or "").strip()
-    if not t or BLOCKED.search(t):
+    if not t:
+        return None
+    if BLOCKED.search(t):
+        log("skipped a comment (blocked request): %r" % t[:80])
         return None
     low = t.lower()
+    choice = None
     for r in rules:
         for kw in r.get("match", []):
             if kw.lower() in low:
-                return r["clip"]
-    return rules[-1]["clip"] if rules else None
+                choice = r["clip"]
+                break
+        if choice:
+            break
+    if choice is None and rules:
+        choice = rules[-1]["clip"]
+    if choice not in ALLOWED_CLIPS:
+        log("refused a clip outside the bank: %r" % choice)
+        return None
+    return choice
 
 
 def chat_worker(video_id, q, stop):
@@ -132,6 +157,12 @@ def main():
     video_id = os.environ.get("VIDEO_ID", "").strip()
     max_min = float(os.environ.get("MAX_MINUTES", "340"))
     self_test = bool(os.environ.get("SELF_TEST_REPLY"))
+
+    adir = os.path.join(BUILD, "audio")
+    stray = [f for f in os.listdir(adir)
+             if f.startswith("reply_") and f[len("reply_"):] not in ALLOWED_CLIPS]
+    if stray:
+        raise SystemExit("reply audio outside the allowed bank: %s" % stray)
 
     prog = Program(man)
     log("program built: %.1fs loop, %d reply clip(s) ready"

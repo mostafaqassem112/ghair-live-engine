@@ -1,4 +1,5 @@
 {
+ "policy": "allowlist: only these eight clips may ever be played on the stream; no other audio path exists",
  "rules": [
   {
    "clip": "clip_hi.wav",
