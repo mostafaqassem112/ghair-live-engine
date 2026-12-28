@@ -22,6 +22,7 @@ BASE_HEADERS = {
     "Accept-Language": "ar,en;q=0.8",
     "Origin": "https://www.youtube.com",
     "Referer": "https://www.youtube.com/",
+    "Cookie": "SOCS=CAI; CONSENT=YES+1",
 }
 
 
@@ -56,17 +57,27 @@ class LiveChat:
         if status != 200:
             raise ChatError("live_chat page HTTP %s" % status)
         m = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', html)
-        if not m:
-            snippet = html[:200].replace("\n", " ")
-            raise ChatError("no INNERTUBE_API_KEY in live_chat page (%d bytes) %s"
-                            % (len(html), snippet))
-        self.key = m.group(1)
+        self.key = m.group(1) if m else None
         m = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html)
         self.version = m.group(1) if m else "2.20240701.00.00"
-        m = re.search(r'"continuation":"([^"]{40,})"', html)
-        if not m:
-            raise ChatError("no continuation token in live_chat page")
-        self.continuation = m.group(1)
+        cont = None
+        for pat in (r'"continuation":"([^"]{20,})"',
+                    r'\\"continuation\\":\\"([^\\"]{20,})\\"',
+                    r'"token":"([^"]{20,})"'):
+            m = re.search(pat, html)
+            if m:
+                cont = m.group(1)
+                break
+        if not self.key:
+            raise ChatError("no INNERTUBE_API_KEY (len=%d) head=%r"
+                            % (len(html), html[:300]))
+        if not cont:
+            i = html.find("continuation")
+            raise ChatError(
+                "no continuation token (len=%d) ytInitialData=%s liveChatRenderer=%s around=%r"
+                % (len(html), "ytInitialData" in html, "liveChatRenderer" in html,
+                   html[max(0, i - 100):i + 250] if i >= 0 else "NONE"))
+        self.continuation = cont
         return True
 
     def poll(self):
