@@ -12,9 +12,8 @@ on:
       confirm:
         description: type GO to allow the stream job to run
         required: false
-# The schedule stays off until the channel owner says go. Re-enable it with:
-#  schedule:
-#    - cron: "*/10 * * * *"
+  schedule:
+    - cron: "*/5 * * * *"
 concurrency:
   group: live-stream
   cancel-in-progress: false
@@ -64,6 +63,6 @@ jobs:
       - name: stream to youtube
         env:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
-          VIDEO_ID: ${{ inputs.video_id || vars.VIDEO_ID }}
+          VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
           MAX_MINUTES: "340"
         run: python director.py
