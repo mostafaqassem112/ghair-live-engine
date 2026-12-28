@@ -95,14 +95,14 @@ def chat_worker(video_id, q, stop):
         try:
             chat = LiveChat(video_id)
             chat.bootstrap()
-            log("chat connected to", video_id)
+            log("CHAT AVAILABLE -> reading chat of", video_id)
             backoff = 3
             while not stop.is_set():
                 for m in chat.poll():
                     q.put(m)
                 time.sleep(2)
         except Exception as e:
-            log("chat error:", e)
+            log("NO CHAT ->", e)
             time.sleep(backoff)
             backoff = min(backoff * 2, 60)
 

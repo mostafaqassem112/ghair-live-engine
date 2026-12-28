@@ -72,11 +72,12 @@ class LiveChat:
             raise ChatError("no INNERTUBE_API_KEY (len=%d) head=%r"
                             % (len(html), html[:300]))
         if not cont:
+            if "liveChatRenderer" not in html:
+                raise ChatError("no chat on this video (chat disabled, or not live)")
             i = html.find("continuation")
             raise ChatError(
-                "no continuation token (len=%d) ytInitialData=%s liveChatRenderer=%s around=%r"
-                % (len(html), "ytInitialData" in html, "liveChatRenderer" in html,
-                   html[max(0, i - 100):i + 250] if i >= 0 else "NONE"))
+                "no continuation token (len=%d) around=%r"
+                % (len(html), html[max(0, i - 100):i + 250] if i >= 0 else "NONE"))
         self.continuation = cont
         return True
 
@@ -128,21 +129,28 @@ class LiveChat:
 
 def probe(video_id, seconds=20):
     chat = LiveChat(video_id)
-    chat.bootstrap()
-    print("BOOTSTRAP OK key_len=%d version=%s" % (len(chat.key), chat.version))
+    try:
+        chat.bootstrap()
+    except ChatError as e:
+        print("RESULT: NO CHAT -> %s" % e)
+        return 3
+    print("RESULT: CHAT AVAILABLE -> video %s (client %s)" % (video_id, chat.version))
     deadline = time.time() + seconds
     total = 0
     while time.time() < deadline:
         try:
             msgs = chat.poll()
         except urllib.error.HTTPError as e:
-            print("POLL FAIL HTTP %s %s" % (e.code, e.read()[:200]))
+            print("RESULT: READ FAILED -> HTTP %s %s" % (e.code, e.read()[:200]))
+            return 1
+        except Exception as e:
+            print("RESULT: READ FAILED -> %s" % e)
             return 1
         total += len(msgs)
         for m in msgs[:5]:
             print("MSG %s: %s" % (m["author"], m["text"][:120]))
         time.sleep(2)
-    print("PROBE OK messages_seen=%d" % total)
+    print("RESULT: READ OK -> %d message(s) in %ds" % (total, seconds))
     return 0
 
 
