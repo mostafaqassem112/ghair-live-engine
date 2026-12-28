@@ -190,63 +190,79 @@ def main():
     else:
         log("no VIDEO_ID, running as a plain loop")
 
-    start = time.monotonic()
+    fps = int(man.get("fps", 30))
+    started = time.monotonic()
     written = 0
     last_reply = 0.0
     last_beat = -1
+    attempt = 0
     try:
         while True:
-            if ff.poll() is not None:
-                log("ffmpeg exited with", ff.returncode)
-                log(ff.stderr.read().decode("utf-8", "replace")[-1500:])
-                return 1
-            if int(time.monotonic() - start) % 30 == 0 and int(time.monotonic() - start) != last_beat:
-                last_beat = int(time.monotonic() - start)
-                log("heartbeat %ds: %.1fs of audio written, %d reply(ies) played"
-                    % (last_beat, written / RATE, prog.replies_played))
-            if time.monotonic() - start > max_min * 60:
+            attempt += 1
+            if time.monotonic() - started > max_min * 60:
                 log("run window finished, stopping cleanly")
                 return 0
-            now = time.monotonic() - start
-            target = int(now * RATE)
-            guard = 0
-            while written + BLOCK <= target and guard < 50:
-                ff.stdin.write((prog.next_block() * 32767).astype("<i2").tobytes())
-                written += BLOCK
-                guard += 1
-            if self_test and time.monotonic() - start > 3 and prog.replies_played == 0:
-                p = os.path.join(BUILD, "audio", "reply_clip_hi.wav.pcm")
-                prog.start_reply(load_pcm(p))
-                log("SELF TEST reply injected")
+            log("STREAM START %s (attempt %d)"
+                % (datetime.datetime.now().astimezone().isoformat(), attempt))
+            ff = subprocess.Popen(cmd, stdin=subprocess.PIPE,
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            threading.Thread(target=pump_stderr, args=(ff, key), daemon=True).start()
             try:
-                m = q.get_nowait()
-                if prog.reply is None and time.time() - last_reply > 6:
-                    clip = pick_reply(m.get("text", ""), rules)
-                    if clip:
-                        p = os.path.join(BUILD, "audio", "reply_" + clip + ".pcm")
-                        if os.path.exists(p):
-                            prog.start_reply(load_pcm(p))
-                            last_reply = time.time()
-                            log("reply to %s: %s" % (m.get("author"), clip))
-                        else:
-                            log("missing reply clip", clip)
-            except queue.Empty:
-                pass
-            except BrokenPipeError:
-                log("ffmpeg closed its audio pipe")
-                return 1
-            time.sleep(0.01)
+                while True:
+                    if ff.poll() is not None:
+                        log("ffmpeg exited with %s" % ff.returncode)
+                        break
+                    elapsed = time.monotonic() - started
+                    if elapsed > max_min * 60:
+                        log("run window finished, stopping cleanly")
+                        return 0
+                    target = int(elapsed * RATE)
+                    guard = 0
+                    while written + BLOCK <= target and guard < 50:
+                        ff.stdin.write((prog.next_block() * 32767).astype("<i2").tobytes())
+                        written += BLOCK
+                        guard += 1
+                    sec = int(elapsed)
+                    if sec % 30 == 0 and sec != last_beat:
+                        last_beat = sec
+                        log("heartbeat %ds: %.1fs of audio written (~%d frames), %d reply(ies)"
+                            % (sec, written / RATE, int(written / RATE * fps),
+                               prog.replies_played))
+                    if self_test and elapsed > 3 and prog.replies_played == 0:
+                        prog.start_reply(load_pcm(os.path.join(BUILD, "audio", "reply_clip_hi.wav.pcm")))
+                        log("SELF TEST reply injected")
+                    try:
+                        m = q.get_nowait()
+                        if prog.reply is None and time.time() - last_reply > 6:
+                            clip = pick_reply(m.get("text", ""), rules)
+                            if clip:
+                                p = os.path.join(BUILD, "audio", "reply_" + clip + ".pcm")
+                                if os.path.exists(p):
+                                    prog.start_reply(load_pcm(p))
+                                    last_reply = time.time()
+                                    log("reply to %s: %s" % (m.get("author"), clip))
+                                else:
+                                    log("missing reply clip", clip)
+                    except queue.Empty:
+                        pass
+                    time.sleep(0.01)
+            except (BrokenPipeError, ValueError) as e:
+                log("audio pipe broke: %s" % e)
+            finally:
+                try:
+                    ff.stdin.close()
+                except Exception:
+                    pass
+                ff.terminate()
+                try:
+                    ff.wait(timeout=10)
+                except Exception:
+                    ff.kill()
+            written = int((time.monotonic() - started) * RATE)
+            log("restarting ffmpeg in 5s")
+            time.sleep(5)
     finally:
         stop.set()
-        ff.terminate()
-        try:
-            ff.wait(timeout=10)
-        except Exception:
-            ff.kill()
-        try:
-            ff.stdin.close()
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":
