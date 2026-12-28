@@ -6,6 +6,7 @@ program to play a reply clip in the character's own voice.
 Video is stream-copied (near zero CPU). Audio is mixed here as raw PCM, so the
 stream never reconnects when a reply happens.
 """
+import datetime
 import json
 import os
 import queue
@@ -22,6 +23,16 @@ BUILD = os.path.join(ROOT, "build")
 RATE = 48000
 CH = 2
 BLOCK = 960  # 20 ms
+
+
+def pump_stderr(proc, key):
+    """Print ffmpeg's own output line by line, with the stream key masked."""
+    for raw in iter(proc.stderr.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        if key:
+            line = line.replace(key, "***")
+        if line:
+            print(line, flush=True)
 
 
 def log(*a):
@@ -135,8 +146,10 @@ def main():
            "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", str(RATE),
            "-f", "flv", "-flvflags", "no_duration_filesize",
            rtmp + "/" + key]
+    log("STREAM START", datetime.datetime.now().astimezone().isoformat())
     log("starting ffmpeg ->", rtmp)
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    threading.Thread(target=pump_stderr, args=(ff, key), daemon=True).start()
 
     q = queue.Queue()
     stop = threading.Event()
@@ -148,12 +161,17 @@ def main():
     start = time.monotonic()
     written = 0
     last_reply = 0.0
+    last_beat = -1
     try:
         while True:
             if ff.poll() is not None:
                 log("ffmpeg exited with", ff.returncode)
                 log(ff.stderr.read().decode("utf-8", "replace")[-1500:])
                 return 1
+            if int(time.monotonic() - start) % 30 == 0 and int(time.monotonic() - start) != last_beat:
+                last_beat = int(time.monotonic() - start)
+                log("heartbeat %ds: %.1fs of audio written, %d reply(ies) played"
+                    % (last_beat, written / RATE, prog.replies_played))
             if time.monotonic() - start > max_min * 60:
                 log("run window finished, stopping cleanly")
                 return 0
