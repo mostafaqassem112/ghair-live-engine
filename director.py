@@ -37,31 +37,13 @@ def load_pcm(path):
 
 
 class Program:
+    """Plays the loop's audio and cuts to a reply clip when one is chosen."""
+
     def __init__(self, man):
-        self.man = man
-        self.segs = man["segments"]
-        self.total = int(round(sum(s["dur"] for s in self.segs) * RATE))
-        self.lines = np.zeros((self.total, CH), np.float32)
-        pos = 0
-        for s in self.segs:
-            n = int(round(s["dur"] * RATE))
-            if s.get("voice"):
-                p = os.path.join(BUILD, "audio", s["file"] + ".pcm")
-                if os.path.exists(p):
-                    clip = load_pcm(p)
-                    m = min(len(clip), n)
-                    self.lines[pos:pos + m] += clip[:m]
-            pos += n
-        bed_path = os.path.join(BUILD, "audio", "__bed.pcm")
-        self.bed = np.zeros((self.total, CH), np.float32)
-        if os.path.exists(bed_path):
-            bed = load_pcm(bed_path)
-            reps = int(np.ceil(self.total / max(1, len(bed))))
-            tiled = np.tile(bed, (reps, 1))[: self.total]
-            self.bed[: len(tiled)] = tiled
-        gain = float(man.get("bed_gain", 0.30))
-        self.program = np.clip(self.lines + self.bed * gain, -1.0, 1.0)
-        self.duck = float(man.get("duck", 0.10))
+        path = os.path.join(BUILD, "program.pcm")
+        self.program = load_pcm(path)
+        self.total = len(self.program)
+        self.duck = float(man.get("duck", 0.12))
         self.pos = 0
         self.reply = None
         self.reply_pos = 0
@@ -75,7 +57,7 @@ class Program:
     def next_block(self, n=BLOCK):
         idx = (self.pos + np.arange(n)) % self.total
         if self.reply is not None:
-            out = self.bed[idx] * self.duck
+            out = self.program[idx] * self.duck
             take = min(n, len(self.reply) - self.reply_pos)
             if take > 0:
                 out[:take] += self.reply[self.reply_pos:self.reply_pos + take]
