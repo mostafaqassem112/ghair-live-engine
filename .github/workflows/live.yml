@@ -1,0 +1,47 @@
+name: live
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: probe (read chat only) or stream (push RTMP)
+        default: probe
+        required: false
+      video_id:
+        description: YouTube video id
+        required: false
+  schedule:
+    - cron: "*/10 * * * *"
+concurrency:
+  group: live-stream
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: read the live chat with no API key
+        run: python chat.py probe "${{ inputs.video_id }}" 25
+  stream:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream')
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install --quiet numpy
+      - name: build the loop and the audio program
+        run: python prep.py
+      - name: stream to youtube
+        env:
+          STREAM_KEY: ${{ secrets.STREAM_KEY }}
+          VIDEO_ID: ${{ inputs.video_id || vars.VIDEO_ID }}
+          MAX_MINUTES: "340"
+        run: python director.py
