@@ -160,7 +160,8 @@ def main():
 
     adir = os.path.join(BUILD, "audio")
     stray = [f for f in os.listdir(adir)
-             if f.startswith("reply_") and f[len("reply_"):] not in ALLOWED_CLIPS]
+             if f.startswith("reply_")
+             and f[len("reply_"):-len(".pcm")] not in ALLOWED_CLIPS]
     if stray:
         raise SystemExit("reply audio outside the allowed bank: %s" % stray)
 
