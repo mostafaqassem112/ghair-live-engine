@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: probe (read chat only) or stream (push RTMP)
+        description: probe | dry | stream
         default: probe
         required: false
       video_id:
@@ -26,6 +26,24 @@ jobs:
           python-version: "3.12"
       - name: read the live chat with no API key
         run: python chat.py probe "${{ inputs.video_id }}" 25
+  dry:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install --quiet numpy
+      - name: build the loop and the audio program on the runner
+        run: python prep.py
+      - name: confirm what was built
+        run: |
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=nw=1 build/loop.mp4
+          python3 -c "import numpy as np; a=np.frombuffer(open('build/program.pcm','rb').read(),dtype='<i2'); print('program seconds', len(a)/2/48000)"
+          ls -l build/audio | head
   stream:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream')
     runs-on: ubuntu-latest
