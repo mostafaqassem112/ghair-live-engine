@@ -7,10 +7,14 @@ on:
         default: probe
         required: false
       video_id:
-        description: YouTube video id
+        description: YouTube video id to read chat from
         required: false
-  schedule:
-    - cron: "*/10 * * * *"
+      confirm:
+        description: type GO to allow the stream job to run
+        required: false
+# The schedule stays off until the channel owner says go. Re-enable it with:
+#  schedule:
+#    - cron: "*/10 * * * *"
 concurrency:
   group: live-stream
   cancel-in-progress: false
@@ -45,7 +49,7 @@ jobs:
           python3 -c "import numpy as np; a=np.frombuffer(open('build/program.pcm','rb').read(),dtype='<i2'); print('program seconds', len(a)/2/48000)"
           ls -l build/audio | head
   stream:
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream')
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream' && inputs.confirm == 'GO')
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
