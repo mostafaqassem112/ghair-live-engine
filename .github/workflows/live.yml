@@ -30,21 +30,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: fetch the repo as a tarball instead of a git clone, and time it
+        run: |
+          t0=$(date +%s)
+          curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
+          echo "TARBALL seconds $(( $(date +%s) - t0 ))"
+          ls seg_*.mp4 | wc -l
+      - name: use the runner's ffmpeg when it has one
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "FFMPEG ALREADY PRESENT: $(ffmpeg -version | head -1)"
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
       - run: pip install --quiet numpy
       - name: build the audio programme and the concat list
-        run: python prep.py
+        run: |
+          t0=$(date +%s)
+          python prep.py
+          echo "PREP seconds $(( $(date +%s) - t0 ))"
       - name: confirm what was built
         run: |
           python3 -c "import os;a=os.path.getsize('build/program.pcm');print('program seconds', a/4/48000)"
           wc -l build/list.txt
-          head -2 build/list.txt
-          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 "$(head -1 build/list.txt | sed "s/^file '//;s/'$//")"
-          ls -l build/audio | head
   stream:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream' && inputs.confirm == 'GO')
     concurrency:
