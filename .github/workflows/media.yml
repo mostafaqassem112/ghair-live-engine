@@ -20,6 +20,7 @@ jobs:
       - name: publish the segments as release assets
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           t0=$(date +%s)
           gh release view media >/dev/null 2>&1 || gh release create media \
