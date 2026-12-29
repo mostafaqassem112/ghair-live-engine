@@ -285,7 +285,9 @@ def main():
                     if elapsed > max_min * 60:
                         log("run window finished, stopping cleanly")
                         return 0
-                    target = int(elapsed * RATE)
+                    # no wall-clock pacing: the pipe itself sets the rate, so the
+                    # audio timeline advances exactly as fast as ffmpeg consumes it
+                    # and can never run ahead of the video timeline
                     if written != last_written:
                         last_written = written
                         last_progress = time.monotonic()
@@ -303,7 +305,7 @@ def main():
                         break
                     guard = 0
                     jammed = False
-                    while written + BLOCK <= target and guard < 50:
+                    while guard < 50:
                         buf = memoryview((prog.next_block() * 32767).astype("<i2").tobytes())
                         full = False
                         while len(buf):
