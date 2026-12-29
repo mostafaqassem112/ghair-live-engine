@@ -24,9 +24,11 @@ def run(cmd):
 
 
 def to_pcm(src, dst, dur=None):
+    """Decode to raw PCM. With dur, pad or trim to exactly that many seconds so
+    the audio programme and the video loop always end up the same length."""
     cmd = FF + ["-i", src]
     if dur:
-        cmd += ["-t", str(dur)]
+        cmd += ["-af", "apad", "-t", str(dur)]
     cmd += ["-vn", "-ac", "2", "-ar", RATE, "-f", "s16le", dst]
     run(cmd)
 
