@@ -1,13 +1,11 @@
 name: stream
-# Keeps the 24/7 stream alive with no person involved.
-# Two triggers, both needed:
-#   workflow_run - when a stream run ends cleanly, the next one starts itself.
-#                  Needs no token and no schedule, so it works even if cron is
-#                  delayed or GitHub is late firing it.
-#   schedule     - backstop for the case where a run dies without completing.
+# Half of a two-workflow relay: stream <-> stream-b. GitHub refuses a workflow
+# that listens to itself, so the two take turns. When one run ends cleanly the
+# other starts immediately, which keeps the stream up without a person and
+# without any token. stream.yml also carries the cron backstop.
 on:
   workflow_run:
-    workflows: ["stream"]
+    workflows: ["stream-b"]
     types: [completed]
   schedule:
     - cron: "*/10 * * * *"
@@ -20,11 +18,13 @@ on:
         description: how long this run streams before handing over
         required: false
         default: "340"
+
 concurrency:
   group: live-stream
   cancel-in-progress: false
 jobs:
   stream:
+    if: github.event_name == "workflow_dispatch" || github.event_name == "schedule" || github.event.workflow_run.conclusion == "success"
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:

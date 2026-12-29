@@ -1,0 +1,40 @@
+name: stream-b
+# Other half of the relay. Nothing else triggers it: it only exists so the
+# chain never points a workflow at itself.
+on:
+  workflow_run:
+    workflows: ["stream"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: YouTube video id to read chat from
+        required: false
+      minutes:
+        description: how long this run streams before handing over
+        required: false
+        default: "340"
+
+concurrency:
+  group: live-stream
+  cancel-in-progress: false
+jobs:
+  stream:
+    if: github.event_name == "workflow_dispatch" || github.event_name == "schedule" || github.event.workflow_run.conclusion == "success"
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install --quiet numpy
+      - name: build the loop and the audio program
+        run: python prep.py
+      - name: stream to youtube
+        env:
+          STREAM_KEY: ${{ secrets.STREAM_KEY }}
+          VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
+          MAX_MINUTES: ${{ inputs.minutes || '340' }}
+        run: python director.py
