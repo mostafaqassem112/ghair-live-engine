@@ -8,7 +8,7 @@
 # to the outage it is trying to shorten).
 set -euo pipefail
 
-FP=$(sha256sum manifest.json seg_*.mp4 clip_*.wav | sha256sum | cut -c1-16)
+FP=$(sha256sum manifest.json seg_*.mp4 card_*.mp4 clip_*.wav | sha256sum | cut -c1-16)
 TAG="build-$FP"
 echo "BUILD fingerprint $TAG"
 
