@@ -63,7 +63,9 @@ def main():
 
     loop = os.path.join(BUILD, "loop.mp4")
     run(FF + inputs + ["-filter_complex", ";".join(filters), "-map", "[vout]",
-                       "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                       "-c:v", "libx264", "-preset", "veryfast",
+                       "-b:v", "6000k", "-maxrate", "6000k", "-bufsize", "12000k",
+                       "-profile:v", "high", "-level", "4.1",
                        "-g", str(fps * 2), "-keyint_min", str(fps * 2),
                        "-sc_threshold", "0", "-pix_fmt", "yuv420p",
                        "-movflags", "+faststart", loop])
