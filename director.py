@@ -219,9 +219,13 @@ def main():
         % (prog.total / RATE, len(os.listdir(os.path.join(BUILD, "audio")))))
 
 
-    loop = os.path.join(BUILD, "loop.mp4")
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-re",
-           "-stream_loop", "-1", "-i", loop,
+    listing = os.path.join(BUILD, "list.txt")
+    if os.path.exists(listing):
+        # stream the segments themselves, copied, so no video is ever encoded
+        source = ["-re", "-f", "concat", "-safe", "0", "-i", listing]
+    else:
+        source = ["-re", "-stream_loop", "-1", "-i", os.path.join(BUILD, "loop.mp4")]
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "warning"] + source + [
            "-f", "s16le", "-ar", str(RATE), "-ac", str(CH), "-i", "pipe:0",
            "-map", "0:v:0", "-map", "1:a:0",
            "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", str(RATE),
