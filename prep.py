@@ -31,11 +31,16 @@ def run(cmd):
 LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
 
 
-def to_pcm(src, dst, dur=None):
-    """Decode to raw PCM, levelled to LOUDNORM. With dur, pad or trim to exactly
-    that many seconds so the audio programme and the video loop match."""
+def to_pcm(src, dst, dur=None, gain=None):
+    """Decode to raw PCM. With a measured gain the level is set with one cheap
+    volume step (a limiter keeps peaks under -1.5 dBFS); without one it falls
+    back to loudnorm. With dur, pad or trim to exactly that many seconds."""
     af = ["apad"] if dur else []
-    af.append(LOUDNORM)
+    if gain is None:
+        af.append(LOUDNORM)
+    else:
+        af.append("volume=%.2fdB" % gain)
+        af.append("alimiter=level_in=1:level_out=1:limit=0.841:attack=5:release=50:level=0")
     cmd = FF + ["-i", src, "-af", ",".join(af)]
     if dur:
         cmd += ["-t", str(dur)]
@@ -84,7 +89,7 @@ def main():
         labels.append("[v%d]" % i)
         ap = os.path.join(BUILD, "audio", "seg%d.pcm" % i)
         if s.get("audio", True):
-            to_pcm(path, ap, s["dur"])
+            to_pcm(path, ap, s["dur"], s.get("gain"))
         else:
             silence(ap, s["dur"])
         audio_parts.append(ap)
