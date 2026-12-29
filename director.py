@@ -23,7 +23,8 @@ BUILD = os.path.join(ROOT, "build")
 RATE = 48000
 CH = 2
 BLOCK = 960  # 20 ms
-STALL_SEC = 20.0       # no audio progress for this long means the pipe is jammed
+STALL_SEC = 300.0      # only a five-minute freeze means ffmpeg is really stuck; a
+                       # short network stall pauses the file and resumes by itself
 
 
 def pump_stderr(proc, key):
@@ -48,41 +49,36 @@ def load_pcm(path):
     return a[: n * CH].reshape(-1, CH).astype(np.float32) / 32768.0
 
 
-class Program:
-    """Plays the loop's audio and cuts to a reply clip when one is chosen."""
+class ReplyTrack:
+    """The programme's audio and video both live in build/program.mp4, so they share
+    one timeline and cannot drift. This track carries only the reply voice: silence
+    until a clip is chosen, and the clip ducks the programme while it plays."""
 
     def __init__(self, man):
-        path = os.path.join(BUILD, "program.pcm")
-        self.program = load_pcm(path)
-        self.total = len(self.program)
         self.duck = float(man.get("duck", 0.12))
-        self.pos = 0
         self.reply = None
         self.reply_pos = 0
         self.replies_played = 0
+        self.frames = 0
 
     def start_reply(self, pcm):
         self.reply = pcm
         self.reply_pos = 0
         self.replies_played += 1
-        log("reply starts, programme paused at %.1fs" % (self.pos / RATE))
+        log("reply starts, programme ducked")
 
     def next_block(self, n=BLOCK):
-        """A reply pauses the programme: the cursor does not move while it plays,
-        so no line of the talk is lost and the talk resumes on the same word."""
+        out = np.zeros((n, CH), np.float32)
         if self.reply is not None:
-            out = np.zeros((n, CH), np.float32)
             take = min(n, len(self.reply) - self.reply_pos)
             if take > 0:
                 out[:take] += self.reply[self.reply_pos:self.reply_pos + take]
             self.reply_pos += n
             if self.reply_pos >= len(self.reply):
                 self.reply = None
-                log("reply finished, programme resumes at %.1fs" % (self.pos / RATE))
-            return np.clip(out, -1.0, 1.0)
-        idx = (self.pos + np.arange(n)) % self.total
-        self.pos = (self.pos + n) % self.total
-        return self.program[idx]
+                log("reply finished, programme back to full level")
+        self.frames += n
+        return np.clip(out, -1.0, 1.0)
 
 
 # Only these eight clips may ever reach the stream. Anything else is refused,
@@ -215,20 +211,30 @@ def main():
     if stray:
         raise SystemExit("reply audio outside the allowed bank: %s" % stray)
 
-    prog = Program(man)
-    log("program built: %.1fs loop, %d reply clip(s) ready"
-        % (prog.total / RATE, len(os.listdir(os.path.join(BUILD, "audio")))))
+    prog = ReplyTrack(man)
+    program_file = os.path.join(BUILD, "program.mp4")
+    if not os.path.exists(program_file):
+        raise SystemExit("build/program.mp4 is missing: the muxed programme is required")
+    log("programme file: %.1f MB, %d reply clip(s) ready"
+        % (os.path.getsize(program_file) / 1048576.0,
+           len(os.listdir(os.path.join(BUILD, "audio")))))
 
 
-    listing = os.path.join(BUILD, "list.txt")
-    if os.path.exists(listing):
-        # stream the segments themselves, copied, so no video is ever encoded
-        source = ["-re", "-f", "concat", "-safe", "0", "-i", listing]
-    else:
-        source = ["-re", "-stream_loop", "-1", "-i", os.path.join(BUILD, "loop.mp4")]
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "warning"] + source + [
+    # one input, one timeline: the video is copied and the audio comes out of the
+    # same file, so nothing can drift apart. The piped track only adds the reply
+    # voice and keys a compressor that ducks the programme under it.
+    graph = (
+        "[0:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[prog];"
+        "[1:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,"
+        "asplit=2[rep1][rep2];"
+        "[prog][rep1]sidechaincompress=threshold=0.02:ratio=12:attack=15:release=400[duck];"
+        "[duck][rep2]amix=inputs=2:duration=first:dropout_transition=0:weights=1 1[aout]"
+    )
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "warning",
+           "-re", "-i", program_file,
            "-f", "s16le", "-ar", str(RATE), "-ac", str(CH), "-i", "pipe:0",
-           "-map", "0:v:0", "-map", "1:a:0",
+           "-filter_complex", graph,
+           "-map", "0:v:0", "-map", "[aout]",
            "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", str(RATE),
            "-f", "flv", "-flvflags", "no_duration_filesize",
            rtmp + "/" + key]
