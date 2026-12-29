@@ -19,7 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: fetch the repo as a tarball instead of a git clone
+        run: curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,7 +39,18 @@ jobs:
           t0=$(date +%s)
           curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
           echo "TARBALL seconds $(( $(date +%s) - t0 ))"
-          ls seg_*.mp4 | wc -l
+      - name: fetch the segments from the release when the tree has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ls seg_*.mp4 >/dev/null 2>&1; then
+            echo "segments already in the tree: $(ls seg_*.mp4 | wc -l)"
+            exit 0
+          fi
+          t0=$(date +%s)
+          gh release download media --pattern 'seg_*.mp4' --dir .
+          echo "RELEASE DOWNLOAD seconds $(( $(date +%s) - t0 )) for $(ls seg_*.mp4 | wc -l) files"
       - name: use the runner's ffmpeg when it has one
         run: |
           if command -v ffmpeg >/dev/null 2>&1; then
@@ -75,10 +87,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
-      - uses: actions/checkout@v4
+      - name: fetch the repo as a tarball instead of a git clone
+        run: curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: fetch the segments from the release when the tree has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ls seg_*.mp4 >/dev/null 2>&1; then
+            echo "segments already in the tree: $(ls seg_*.mp4 | wc -l)"
+            exit 0
+          fi
+          t0=$(date +%s)
+          gh release download media --pattern 'seg_*.mp4' --dir .
+          echo "RELEASE DOWNLOAD seconds $(( $(date +%s) - t0 )) for $(ls seg_*.mp4 | wc -l) files"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install --quiet numpy
       - name: build the loop and the audio program
