@@ -56,6 +56,7 @@ jobs:
         if: inputs.mode == 'drydl'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p /tmp/rel
           t0=$(date +%s)
