@@ -8,7 +8,7 @@
  "rules": [
   {
    "intent": "greeting",
-   "clip": "clip_hi.wav",
+   "clip": "clip_r_greet.wav",
    "match": [
     "سلام عليكم",
     "السلام عليكم",
@@ -28,7 +28,7 @@
   },
   {
    "intent": "who_are_you",
-   "clip": "clip_who.wav",
+   "clip": "clip_r_who.wav",
    "match": [
     "انت مين",
     "إنت مين",
@@ -44,7 +44,7 @@
   },
   {
    "intent": "fear",
-   "clip": "clip_scared.wav",
+   "clip": "clip_r_fear.wav",
    "match": [
     "خوف",
     "خايف",
@@ -60,7 +60,7 @@
   },
   {
    "intent": "sleep_night",
-   "clip": "clip_awake.wav",
+   "clip": "clip_r_sleep.wav",
    "match": [
     "نايم",
     "نوم",
@@ -75,7 +75,7 @@
   },
   {
    "intent": "watching",
-   "clip": "clip_watch.wav",
+   "clip": "clip_r_watch.wav",
    "match": [
     "بتبص",
     "بتشوف",
@@ -88,7 +88,7 @@
   },
   {
    "intent": "ask_for_reply",
-   "clip": "clip_talk.wav",
+   "clip": "clip_r_reply.wav",
    "match": [
     "اتكلم",
     "كلمني",
@@ -103,7 +103,7 @@
   },
   {
    "intent": "story_request",
-   "clip": "clip_talk.wav",
+   "clip": "clip_r_story.wav",
    "match": [
     "احكيلي",
     "حكاية",
@@ -128,7 +128,7 @@
   },
   {
    "intent": "stream_question",
-   "clip": "clip_watch.wav",
+   "clip": "clip_r_stream.wav",
    "match": [
     "البث",
     "بتبث",
@@ -143,7 +143,7 @@
   },
   {
    "intent": "voice_comment",
-   "clip": "clip_talk.wav",
+   "clip": "clip_r_voice.wav",
    "match": [
     "صوتك",
     "صوت",
@@ -156,7 +156,7 @@
   },
   {
    "intent": "waiting_bored",
-   "clip": "clip_idle.wav",
+   "clip": "clip_r_wait.wav",
    "match": [
     "ملل",
     "زهقت",
@@ -171,7 +171,7 @@
   },
   {
    "intent": "thanks_praise",
-   "clip": "clip_hi.wav",
+   "clip": "clip_r_thanks.wav",
    "match": [
     "شكرا",
     "شكراً",
@@ -187,7 +187,7 @@
   },
   {
    "intent": "farewell",
-   "clip": "clip_bye.wav",
+   "clip": "clip_r_bye.wav",
    "match": [
     "باي",
     "مع السلامة",
