@@ -95,6 +95,10 @@ BURST_SMALL = 3          # when the queue is long, three at a time so the talk r
 ALLOWED_CLIPS = {
     "clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
     "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav",
+    "clip_r_greet.wav", "clip_r_who.wav", "clip_r_story.wav",
+    "clip_r_stream.wav", "clip_r_voice.wav", "clip_r_wait.wav",
+    "clip_r_thanks.wav", "clip_r_fear.wav", "clip_r_sleep.wav",
+    "clip_r_watch.wav", "clip_r_reply.wav", "clip_r_bye.wav",
 }
 
 FALLBACK_CLIP = "clip_idle.wav"
