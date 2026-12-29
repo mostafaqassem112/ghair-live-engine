@@ -45,6 +45,11 @@
       "gain": -3.9
     },
     {
+      "file": "card_resume_a.mp4",
+      "dur": 4.0,
+      "audio": false
+    },
+    {
       "file": "seg_06.mp4",
       "dur": 27.333,
       "audio": true,
@@ -61,6 +66,11 @@
       "dur": 23.767,
       "audio": true,
       "gain": -1.1
+    },
+    {
+      "file": "card_resume_b.mp4",
+      "dur": 4.0,
+      "audio": false
     },
     {
       "file": "seg_09.mp4",
@@ -85,6 +95,11 @@
       "dur": 19.533,
       "audio": true,
       "gain": -2.2
+    },
+    {
+      "file": "card_resume_c.mp4",
+      "dur": 4.0,
+      "audio": false
     },
     {
       "file": "seg_13.mp4",
@@ -123,6 +138,11 @@
       "gain": -1.8
     },
     {
+      "file": "card_resume_a.mp4",
+      "dur": 4.0,
+      "audio": false
+    },
+    {
       "file": "seg_19.mp4",
       "dur": 26.367,
       "audio": true,
@@ -147,6 +167,11 @@
       "gain": -1.6
     },
     {
+      "file": "card_resume_b.mp4",
+      "dur": 4.0,
+      "audio": false
+    },
+    {
       "file": "seg_23.mp4",
       "dur": 19.733,
       "audio": true,
@@ -163,6 +188,11 @@
       "dur": 18.767,
       "audio": true,
       "gain": -2.9
+    },
+    {
+      "file": "card_resume_c.mp4",
+      "dur": 4.0,
+      "audio": false
     },
     {
       "file": "seg_26.mp4",
@@ -201,6 +231,11 @@
       "gain": -1.1
     },
     {
+      "file": "card_resume_a.mp4",
+      "dur": 4.0,
+      "audio": false
+    },
+    {
       "file": "seg_32.mp4",
       "dur": 18.5,
       "audio": true,
@@ -223,6 +258,11 @@
       "dur": 15.633,
       "audio": true,
       "gain": -1.8
+    },
+    {
+      "file": "card_resume_b.mp4",
+      "dur": 4.0,
+      "audio": false
     },
     {
       "file": "seg_36.mp4",
