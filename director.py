@@ -241,10 +241,9 @@ def main():
            "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", str(RATE),
            "-f", "flv", "-flvflags", "no_duration_filesize",
            rtmp + "/" + key]
-    log("STREAM START", datetime.datetime.now().astimezone().isoformat())
+    # one ffmpeg process only: this used to start a second, unmanaged encoder
+    # here, so two processes pushed the same stream key at the same instant.
     log("starting ffmpeg ->", rtmp)
-    ff = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    threading.Thread(target=pump_stderr, args=(ff, key), daemon=True).start()
 
     q = queue.Queue()
     stop = threading.Event()
