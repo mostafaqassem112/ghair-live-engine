@@ -44,9 +44,10 @@ if [ "${1:-}" = "publish" ] && [ -n "${GH_TOKEN:-}" ]; then
   gh release create "$TAG" --title "prebuilt loop $TAG" \
      --notes "built from manifest.json and the segments; safe to delete, it is rebuilt on demand" \
      build/loop.mp4 build/program.pcm build/audio/*.pcm || echo "publish failed, continuing"
-  gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[].tag_name' 2>/dev/null |
+  # drop builds for older fingerprints; an empty match is not an error
+  { gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[].tag_name' 2>/dev/null |
     grep '^build-' | grep -v "^$TAG$" |
-    while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done
+    while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done; } || true
 fi
 
 echo "BUILD DONE"
