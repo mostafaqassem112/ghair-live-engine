@@ -23,6 +23,7 @@ BUILD = os.path.join(ROOT, "build")
 RATE = 48000
 CH = 2
 BLOCK = 960  # 20 ms
+STALL_SEC = 20.0       # no audio progress for this long means the pipe is jammed
 
 
 def pump_stderr(proc, key):
@@ -261,6 +262,15 @@ def main():
             ff = subprocess.Popen(cmd, stdin=subprocess.PIPE,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             threading.Thread(target=pump_stderr, args=(ff, key), daemon=True).start()
+            # never block on the pipe: a stalled RTMP socket used to freeze this
+            # loop with no log line, no restart and the stream dead for hours
+            pipe_fd = ff.stdin.fileno()
+            try:
+                os.set_blocking(pipe_fd, False)
+            except OSError:
+                pass
+            last_progress = time.monotonic()
+            last_written = -1
             try:
                 while True:
                     if ff.poll() is not None:
@@ -271,11 +281,38 @@ def main():
                         log("run window finished, stopping cleanly")
                         return 0
                     target = int(elapsed * RATE)
+                    if written != last_written:
+                        last_written = written
+                        last_progress = time.monotonic()
+                    elif time.monotonic() - last_progress > STALL_SEC:
+                        log("WATCHDOG: no audio progress for %.0fs, restarting ffmpeg"
+                            % (time.monotonic() - last_progress))
+                        break
                     guard = 0
+                    jammed = False
                     while written + BLOCK <= target and guard < 50:
-                        ff.stdin.write((prog.next_block() * 32767).astype("<i2").tobytes())
+                        buf = memoryview((prog.next_block() * 32767).astype("<i2").tobytes())
+                        while len(buf):
+                            try:
+                                n = os.write(pipe_fd, buf)
+                            except BlockingIOError:
+                                jammed = True
+                                break
+                            except OSError as e:
+                                log("audio pipe error: %s" % e)
+                                jammed = True
+                                break
+                            if n <= 0:
+                                jammed = True
+                                break
+                            buf = buf[n:]
+                        if jammed:
+                            break
                         written += BLOCK
                         guard += 1
+                    if jammed:
+                        log("WATCHDOG: audio pipe would block, restarting ffmpeg")
+                        break
                     sec = int(elapsed)
                     if sec % 30 == 0 and sec != last_beat:
                         last_beat = sec
