@@ -26,12 +26,19 @@ def run(cmd):
         raise SystemExit("ffmpeg failed: %s\n%s" % (" ".join(cmd[:8]), p.stderr[-2000:]))
 
 
+# every segment is levelled to the same loudness, otherwise a story cut that
+# was mixed 5 dB quieter than a character cut makes the stream sound broken
+LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
+
+
 def to_pcm(src, dst, dur=None):
-    """Decode to raw PCM. With dur, pad or trim to exactly that many seconds so
-    the audio programme and the video loop always end up the same length."""
-    cmd = FF + ["-i", src]
+    """Decode to raw PCM, levelled to LOUDNORM. With dur, pad or trim to exactly
+    that many seconds so the audio programme and the video loop match."""
+    af = ["apad"] if dur else []
+    af.append(LOUDNORM)
+    cmd = FF + ["-i", src, "-af", ",".join(af)]
     if dur:
-        cmd += ["-af", "apad", "-t", str(dur)]
+        cmd += ["-t", str(dur)]
     cmd += ["-vn", "-ac", "2", "-ar", RATE, "-f", "s16le", dst]
     run(cmd)
 
