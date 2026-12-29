@@ -30,17 +30,8 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install --quiet numpy
-      - name: reuse the built loop when the segments have not changed
-        id: livecache
-        uses: actions/cache@v4
-        with:
-          path: build
-          key: livebuild-${{ hashFiles('manifest.json','seg_*.mp4','clip_*.wav') }}
-      - name: get the loop and the audio program (cache, release asset, or build)
-        if: steps.livecache.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash build.sh
+      - name: build the audio programme and the concat list
+        run: python prep.py
       - name: stream to youtube
         env:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
