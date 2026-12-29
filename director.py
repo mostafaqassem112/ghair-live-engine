@@ -23,6 +23,9 @@ BUILD = os.path.join(ROOT, "build")
 RATE = 48000
 CH = 2
 BLOCK = 960  # 20 ms
+REPLY_LEAD_SEC = 4.0   # how far ahead of the clock the reply track is filled: this
+                       # is the delay between choosing a reply and it reaching the air,
+                       # and it is the only knob to turn if that buffer ever changes
 STALL_SEC = 300.0      # only a five-minute freeze means ffmpeg is really stuck; a
                        # short network stall pauses the file and resumes by itself
 
@@ -65,7 +68,7 @@ class ReplyTrack:
         self.reply = pcm
         self.reply_pos = 0
         self.replies_played += 1
-        log("reply starts, programme ducked")
+        log("reply queued, should reach the air in about %.1fs" % REPLY_LEAD_SEC)
 
     def next_block(self, n=BLOCK):
         out = np.zeros((n, CH), np.float32)
@@ -311,7 +314,12 @@ def main():
                         break
                     guard = 0
                     jammed = False
-                    while guard < 50:
+                    # keep the reply track filled to a fixed lead, so a chosen clip
+                    # reaches the air after exactly that lead and the queue never grows
+                    lead_target = int((elapsed + REPLY_LEAD_SEC) * RATE)
+                    if prog.reply is not None:
+                        lead_target = written + 50 * BLOCK
+                    while guard < 50 and written + BLOCK <= lead_target:
                         buf = memoryview((prog.next_block() * 32767).astype("<i2").tobytes())
                         full = False
                         while len(buf):
