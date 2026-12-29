@@ -31,6 +31,17 @@ jobs:
       # git clone of this 240 MB repo, and that difference is dead air
       - name: fetch the repo as a tarball instead of a git clone
         run: curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
+      - name: fetch the segments from the release when the tree has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ls seg_*.mp4 >/dev/null 2>&1; then
+            echo "segments already in the tree: $(ls seg_*.mp4 | wc -l)"
+            exit 0
+          fi
+          t0=$(date +%s)
+          gh release download media --pattern 'seg_*.mp4' --dir .
+          echo "RELEASE DOWNLOAD seconds $(( $(date +%s) - t0 )) for $(ls seg_*.mp4 | wc -l) files"
       - name: make sure ffmpeg is available
         run: |
           if command -v ffmpeg >/dev/null 2>&1; then
