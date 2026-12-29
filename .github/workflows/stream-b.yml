@@ -36,9 +36,11 @@ jobs:
         with:
           path: build
           key: livebuild-${{ hashFiles('manifest.json','seg_*.mp4','clip_*.wav') }}
-      - name: build the loop and the audio program
+      - name: get the loop and the audio program (cache, release asset, or build)
         if: steps.livecache.outputs.cache-hit != 'true'
-        run: python prep.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash build.sh
       - name: stream to youtube
         env:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
