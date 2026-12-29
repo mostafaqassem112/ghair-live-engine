@@ -292,26 +292,30 @@ def main():
                     jammed = False
                     while written + BLOCK <= target and guard < 50:
                         buf = memoryview((prog.next_block() * 32767).astype("<i2").tobytes())
+                        full = False
                         while len(buf):
                             try:
                                 n = os.write(pipe_fd, buf)
                             except BlockingIOError:
-                                jammed = True
+                                # a full pipe is normal while ffmpeg is still
+                                # connecting: retry on the next pass, and let the
+                                # stall watchdog decide if it never drains
+                                full = True
                                 break
                             except OSError as e:
                                 log("audio pipe error: %s" % e)
                                 jammed = True
                                 break
                             if n <= 0:
-                                jammed = True
+                                full = True
                                 break
                             buf = buf[n:]
-                        if jammed:
+                        if jammed or full:
                             break
                         written += BLOCK
                         guard += 1
                     if jammed:
-                        log("WATCHDOG: audio pipe would block, restarting ffmpeg")
+                        log("WATCHDOG: audio pipe is gone, restarting ffmpeg")
                         break
                     sec = int(elapsed)
                     if sec % 30 == 0 and sec != last_beat:
