@@ -29,8 +29,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'dry' || inputs.mode == 'drydl')
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,27 +36,14 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install --quiet numpy
-      - name: reuse the built loop when the segments have not changed
-        id: drycache
-        if: inputs.mode != 'drydl'
-        uses: actions/cache@v4
-        with:
-          path: build
-          key: livebuild-${{ hashFiles('manifest.json','seg_*.mp4','clip_*.wav') }}
-      - name: build the loop and the audio program, and publish them for the stream
-        if: inputs.mode == 'drydl' || steps.drycache.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "${{ inputs.mode }}" = "drydl" ]; then
-            bash build.sh
-          else
-            bash build.sh publish
-          fi
+      - name: build the audio programme and the concat list
+        run: python prep.py
       - name: confirm what was built
         run: |
-          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=nw=1 build/loop.mp4
-          python3 -c "import numpy as np; a=np.frombuffer(open('build/program.pcm','rb').read(),dtype='<i2'); print('program seconds', len(a)/2/48000)"
+          python3 -c "import os;a=os.path.getsize('build/program.pcm');print('program seconds', a/4/48000)"
+          wc -l build/list.txt
+          head -2 build/list.txt
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 "$(head -1 build/list.txt | sed "s/^file '//;s/'$//")"
           ls -l build/audio | head
   stream:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream' && inputs.confirm == 'GO')
