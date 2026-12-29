@@ -82,6 +82,24 @@
     {"file": "seg_76.mp4", "dur": 19.434, "audio": true},
     {"file": "seg_77.mp4", "dur": 21.034, "audio": true},
     {"file": "seg_78.mp4", "dur": 22.4, "audio": true},
-    {"file": "seg_79.mp4", "dur": 21.61, "audio": true}
+    {"file": "seg_79.mp4", "dur": 21.61, "audio": true},
+    {"file": "seg_80.mp4", "dur": 24.64, "audio": true},
+    {"file": "seg_81.mp4", "dur": 25.9, "audio": true},
+    {"file": "seg_82.mp4", "dur": 24.469, "audio": true},
+    {"file": "seg_83.mp4", "dur": 21.845, "audio": true},
+    {"file": "seg_84.mp4", "dur": 28.437, "audio": true},
+    {"file": "seg_85.mp4", "dur": 21.933, "audio": true},
+    {"file": "seg_86.mp4", "dur": 23.033, "audio": true},
+    {"file": "seg_87.mp4", "dur": 24.9, "audio": true},
+    {"file": "seg_88.mp4", "dur": 17.733, "audio": true},
+    {"file": "seg_89.mp4", "dur": 25.1, "audio": true},
+    {"file": "seg_90.mp4", "dur": 24.566, "audio": true},
+    {"file": "seg_91.mp4", "dur": 20.333, "audio": true},
+    {"file": "seg_92.mp4", "dur": 17.834, "audio": true},
+    {"file": "seg_93.mp4", "dur": 26.709, "audio": true},
+    {"file": "seg_94.mp4", "dur": 19.328, "audio": true},
+    {"file": "seg_95.mp4", "dur": 19.967, "audio": true},
+    {"file": "seg_96.mp4", "dur": 24.533, "audio": true},
+    {"file": "seg_97.mp4", "dur": 18.773, "audio": true}
   ]
 }
