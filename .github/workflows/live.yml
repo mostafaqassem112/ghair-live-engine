@@ -13,9 +13,6 @@ on:
         description: type GO to allow the stream job to run
         required: false
 # schedule lives in stream.yml, so there is exactly one scheduled entry point
-concurrency:
-  group: live-stream
-  cancel-in-progress: false
 jobs:
   probe:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
@@ -48,6 +45,9 @@ jobs:
           ls -l build/audio | head
   stream:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream' && inputs.confirm == 'GO')
+    concurrency:
+      group: live-stream
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
