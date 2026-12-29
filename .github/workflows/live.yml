@@ -12,8 +12,7 @@ on:
       confirm:
         description: type GO to allow the stream job to run
         required: false
-  schedule:
-    - cron: "*/5 * * * *"
+# schedule lives in stream.yml, so there is exactly one scheduled entry point
 concurrency:
   group: live-stream
   cancel-in-progress: false

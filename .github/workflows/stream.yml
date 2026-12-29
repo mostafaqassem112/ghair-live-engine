@@ -1,0 +1,40 @@
+name: stream
+# Keeps the 24/7 stream alive with no person involved.
+# Two triggers, both needed:
+#   workflow_run - when a stream run ends cleanly, the next one starts itself.
+#                  Needs no token and no schedule, so it works even if cron is
+#                  delayed or GitHub is late firing it.
+#   schedule     - backstop for the case where a run dies without completing.
+on:
+  workflow_run:
+    workflows: ["stream"]
+    types: [completed]
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: YouTube video id to read chat from
+        required: false
+concurrency:
+  group: live-stream
+  cancel-in-progress: false
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install --quiet numpy
+      - name: build the loop and the audio program
+        run: python prep.py
+      - name: stream to youtube
+        env:
+          STREAM_KEY: ${{ secrets.STREAM_KEY }}
+          VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
+          MAX_MINUTES: "340"
+        run: python director.py
