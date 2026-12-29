@@ -38,6 +38,7 @@ jobs:
       - name: fetch the segments from the release when the tree has none
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if ls seg_*.mp4 >/dev/null 2>&1; then
             echo "segments already in the tree: $(ls seg_*.mp4 | wc -l)"
