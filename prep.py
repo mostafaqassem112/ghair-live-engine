@@ -64,6 +64,7 @@ def silence(dst, dur):
 
 def main():
     man = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
+    rules = json.load(open(os.path.join(ROOT, "rules.json"), encoding="utf-8"))["rules"]
     os.makedirs(os.path.join(BUILD, "audio"), exist_ok=True)
     segs = man["segments"]
     w, h, fps = man.get("width", 1920), man.get("height", 1080), man.get("fps", 30)
@@ -153,10 +154,25 @@ def main():
               "-map", "0:v:0", "-map", "1:a:0",
               "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", movie])
 
-    for name in ("clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
-                 "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav"):
-            to_pcm(os.path.join(ROOT, name),
-                   os.path.join(BUILD, "audio", "reply_" + name + ".pcm"))
+    # every clip the rules can ask for. the new voice bank lives on the release,
+    # not in git, so a missing one is pulled down with gh before it is converted.
+    wanted = []
+    for r in rules:
+        c = r.get("clip")
+        if c and c not in wanted:
+            wanted.append(c)
+    if not wanted:
+        raise SystemExit("rules.json names no clips")
+    for name in wanted:
+        path = os.path.join(ROOT, name)
+        if not os.path.exists(path):
+            p = subprocess.run(["gh", "release", "download", "media",
+                                "--pattern", name, "--dir", ROOT, "--clobber"],
+                               capture_output=True, text=True)
+            if p.returncode != 0 or not os.path.exists(path):
+                raise SystemExit("missing reply clip %s: %s"
+                                 % (name, (p.stderr or "")[-500:]))
+        to_pcm(path, os.path.join(BUILD, "audio", "reply_" + name + ".pcm"))
 
     print("PREP OK program=%d bytes %.3fs list=%d passes covering %.1f min, "
           "program.mp4=%.1f MB"
