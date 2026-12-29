@@ -24,11 +24,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      # a tarball is a single stream: measured 9s against 40-50s for a full
+      # git clone of this 240 MB repo, and that difference is dead air
+      - name: fetch the repo as a tarball instead of a git clone
+        run: curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
+      - name: make sure ffmpeg is available
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "ffmpeg already present"
+            exit 0
+          fi
+          sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
       - run: pip install --quiet numpy
       - name: build the audio programme and the concat list
         run: python prep.py
