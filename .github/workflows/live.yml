@@ -29,6 +29,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,9 +44,11 @@ jobs:
         with:
           path: build
           key: livebuild-${{ hashFiles('manifest.json','seg_*.mp4','clip_*.wav') }}
-      - name: build the loop and the audio program on the runner
+      - name: build the loop and the audio program, and publish them for the stream
         if: steps.drycache.outputs.cache-hit != 'true'
-        run: python prep.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash build.sh publish
       - name: confirm what was built
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=nw=1 build/loop.mp4
