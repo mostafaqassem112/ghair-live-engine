@@ -97,6 +97,8 @@ ALLOWED_CLIPS = {
     "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav",
 }
 
+FALLBACK_CLIP = "clip_idle.wav"
+
 BLOCKED = re.compile(
     r"(فلوس|تمويل|تحويل|حساب|بنك|فيزا|كريدت|اشتكي|شكوى|هاك|اختراق|سيء|زبالة|كره|"
     r"مصطفى|mostafa|رقم|عنوان|بيتك|فين ساكن|"
@@ -106,7 +108,7 @@ BLOCKED = re.compile(
     re.IGNORECASE)
 
 
-def pick_reply(text, rules):
+def pick_reply(text, rules, last_clip=None):
     """Return one of the eight allowed clips, or None. Never anything else."""
     t = (text or "").strip()
     if not t:
@@ -123,15 +125,24 @@ def pick_reply(text, rules):
                 break
         if choice:
             break
-    if choice is None and rules:
-        choice = rules[-1]["clip"]
+    if choice is None:
+        # nothing matched: the neutral idle line, never the last rule in the file
+        choice = FALLBACK_CLIP
+    # the same person never hears the same clip twice in a row
+    if choice and last_clip and choice == last_clip:
+        order = []
+        for r in rules:
+            if r["clip"] not in order:
+                order.append(r["clip"])
+        if len(order) > 1 and choice in order:
+            choice = order[(order.index(choice) + 1) % len(order)]
     if choice not in ALLOWED_CLIPS:
         log("refused a clip outside the bank: %r" % choice)
         return None
     return choice
 
 
-def take_burst(q, pending, rules, now, next_burst_at):
+def take_burst(q, pending, rules, now, next_burst_at, ignore_authors=(), last_clip=None):
     """Drain the chat queue into the ordered list, then decide whether to answer.
 
     Returns (items_to_play_or_None, new_next_burst_at). Nothing is ever dropped
@@ -141,9 +152,17 @@ def take_burst(q, pending, rules, now, next_burst_at):
     try:
         while True:
             m = q.get_nowait()
-            clip = pick_reply(m.get("text", ""), rules)
+            author = (m.get("author") or "").strip()
+            if ignore_authors and author.lower() in ignore_authors:
+                log("skipped our own channel's comment: %r"
+                    % (m.get("text") or "")[:60])
+                continue
+            if last_clip is None:
+                last_clip = {}
+            clip = pick_reply(m.get("text", ""), rules, last_clip.get(author.lower()))
             if clip and len(pending) < 50:
-                pending.append((m.get("author"), clip, (m.get("text") or "")[:60]))
+                last_clip[author.lower()] = clip
+                pending.append((author, clip, (m.get("text") or "")[:60]))
     except queue.Empty:
         pass
     if pending and now >= next_burst_at:
@@ -195,9 +214,13 @@ def chat_worker(video_id, q, stop):
 def main():
     man = json.load(open(os.path.join(ROOT, os.environ.get("MANIFEST","manifest.json")), encoding="utf-8"))
     rules = []
+    ignore_authors = set()
     rp = os.path.join(ROOT, "rules.json")
     if os.path.exists(rp):
-        rules = json.load(open(rp, encoding="utf-8"))["rules"]
+        _ruleset = json.load(open(rp, encoding="utf-8"))
+        rules = _ruleset["rules"]
+        ignore_authors = {a.strip().lower() for a in
+                          _ruleset.get("ignore_authors", []) if a.strip()}
 
     key = os.environ.get("STREAM_KEY", "").strip()
     if not key:
@@ -256,6 +279,7 @@ def main():
     started = time.monotonic()
     written = 0
     pending = []
+    last_clip_by_author = {}
     next_burst_at = 0.0
     last_beat = -1
     attempt = 0
@@ -362,7 +386,9 @@ def main():
                     if self_test and elapsed > 3 and prog.replies_played == 0:
                         prog.start_reply(load_pcm(os.path.join(BUILD, "audio", "reply_clip_hi.wav.pcm")))
                         log("SELF TEST reply injected")
-                    take, next_burst_at = take_burst(q, pending, rules, time.time(), next_burst_at)
+                    take, next_burst_at = take_burst(q, pending, rules, time.time(),
+                                                   next_burst_at, ignore_authors,
+                                                   last_clip_by_author)
                     if take and prog.reply is None:
                         burst_pcm = build_burst(take)
                         if burst_pcm is not None:
