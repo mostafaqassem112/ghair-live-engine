@@ -262,6 +262,7 @@ def main():
             ff = subprocess.Popen(cmd, stdin=subprocess.PIPE,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
             threading.Thread(target=pump_stderr, args=(ff, key), daemon=True).start()
+            proc_started = time.monotonic()
             # never block on the pipe: a stalled RTMP socket used to freeze this
             # loop with no log line, no restart and the stream dead for hours
             pipe_fd = ff.stdin.fileno()
@@ -271,6 +272,10 @@ def main():
                 pass
             last_progress = time.monotonic()
             last_written = -1
+            last_write_at = time.monotonic()
+            pipe_samples = []
+            pipe_full_recent = False
+            last_sample = time.monotonic()
             try:
                 while True:
                     if ff.poll() is not None:
@@ -285,8 +290,16 @@ def main():
                         last_written = written
                         last_progress = time.monotonic()
                     elif time.monotonic() - last_progress > STALL_SEC:
+                        now_d = time.monotonic()
                         log("WATCHDOG: no audio progress for %.0fs, restarting ffmpeg"
-                            % (time.monotonic() - last_progress))
+                            % (now_d - last_progress))
+                        log("STALL DIAG: ffmpeg age %.1fs, %.1fs of audio written, "
+                            "last write %.1fs ago"
+                            % (now_d - proc_started, written / RATE,
+                               now_d - last_write_at))
+                        for t_s, full_s in pipe_samples[-7:]:
+                            log("STALL DIAG pipe %.0fs before: %s"
+                                % (now_d - t_s, "FULL" if full_s else "draining"))
                         break
                     guard = 0
                     jammed = False
@@ -295,11 +308,19 @@ def main():
                         full = False
                         while len(buf):
                             try:
+                                w0 = time.monotonic()
                                 n = os.write(pipe_fd, buf)
+                                wdt = time.monotonic() - w0
+                                if wdt > 2.0:
+                                    log("SLOW WRITE %.2fs for %d bytes (pipe was %s)"
+                                        % (wdt, n,
+                                           "full" if pipe_full_recent else "draining"))
+                                last_write_at = time.monotonic()
                             except BlockingIOError:
                                 # a full pipe is normal while ffmpeg is still
                                 # connecting: retry on the next pass, and let the
                                 # stall watchdog decide if it never drains
+                                pipe_full_recent = True
                                 full = True
                                 break
                             except OSError as e:
@@ -334,6 +355,13 @@ def main():
                             for a, c, t in take:
                                 log("reply to %s: %s (%d still queued) %r"
                                     % (a, c, len(pending), t))
+                    now_s = time.monotonic()
+                    if now_s - last_sample >= 5.0:
+                        last_sample = now_s
+                        pipe_samples.append((now_s, pipe_full_recent))
+                        if len(pipe_samples) > 24:
+                            del pipe_samples[0]
+                        pipe_full_recent = False
                     time.sleep(0.01)
             except (BrokenPipeError, ValueError) as e:
                 log("audio pipe broke: %s" % e)
