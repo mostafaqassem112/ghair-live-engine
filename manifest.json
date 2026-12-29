@@ -10,6 +10,11 @@
       "audio": false
     },
     {
+      "file": "story_01.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_01.mp4",
       "dur": 17.5,
       "audio": true,
