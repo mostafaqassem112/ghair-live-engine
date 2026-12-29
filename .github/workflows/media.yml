@@ -1,0 +1,30 @@
+name: media
+# One-off: publish the current segment set as release assets so the stream
+# jobs can stop carrying them in the repo tarball.
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: fetch the repo as a tarball
+        run: curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
+      - name: show what we are publishing
+        run: |
+          ls seg_*.mp4 | wc -l
+          du -ch seg_*.mp4 | tail -1
+      - name: publish the segments as release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          t0=$(date +%s)
+          gh release view media >/dev/null 2>&1 || gh release create media \
+            --title "segment media" \
+            --notes "the segment files the stream plays; the repo keeps only code and manifest" || true
+          gh release upload media seg_*.mp4 --clobber
+          echo "UPLOAD seconds $(( $(date +%s) - t0 ))"
+          gh release view media --json assets -q '.assets | length'
