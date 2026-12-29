@@ -125,14 +125,28 @@ def main():
             for s in segs:
                 f.write("file '%s'\n" % os.path.join(ROOT, s["file"]))
 
+    # one muxed programme: video copied, the level-corrected audio encoded once.
+    # the stream plays this single file, so picture and sound share one timeline
+    # and cannot drift apart no matter how the network throttles.
+    onepass = os.path.join(BUILD, "list1.txt")
+    with open(onepass, "w", encoding="utf-8") as f:
+        for s in segs:
+            f.write("file '%s'\nduration %s\n" % (os.path.join(ROOT, s["file"]), s["dur"]))
+    movie = os.path.join(BUILD, "program.mp4")
+    run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
+              "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
+              "-map", "0:v:0", "-map", "1:a:0",
+              "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", movie])
+
     for name in ("clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
                  "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav"):
             to_pcm(os.path.join(ROOT, name),
                    os.path.join(BUILD, "audio", "reply_" + name + ".pcm"))
 
-    print("PREP OK program=%d bytes %.3fs list=%d passes covering %.1f min"
+    print("PREP OK program=%d bytes %.3fs list=%d passes covering %.1f min, "
+          "program.mp4=%.1f MB"
           % (os.path.getsize(program), os.path.getsize(program) / 4.0 / int(RATE),
-             passes, passes * total / 60.0))
+             passes, passes * total / 60.0, os.path.getsize(movie) / 1048576.0))
 
 
 if __name__ == "__main__":
