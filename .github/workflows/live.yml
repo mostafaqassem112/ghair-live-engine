@@ -28,7 +28,7 @@ jobs:
   dry:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
