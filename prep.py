@@ -28,7 +28,7 @@ def run(cmd):
 
 # every segment is levelled to the same loudness, otherwise a story cut that
 # was mixed 5 dB quieter than a character cut makes the stream sound broken
-LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
+LOUDNORM = "loudnorm=I=-18:TP=-2:LRA=11"
 
 
 def to_pcm(src, dst, dur=None, gain=None):
@@ -40,7 +40,7 @@ def to_pcm(src, dst, dur=None, gain=None):
         af.append(LOUDNORM)
     else:
         af.append("volume=%.2fdB" % gain)
-        af.append("alimiter=level_in=1:level_out=1:limit=0.841:attack=5:release=50:level=0")
+        af.append("alimiter=level_in=1:level_out=1:limit=0.794:attack=5:release=50:level=0")
     cmd = FF + ["-i", src, "-af", ",".join(af)]
     if dur:
         cmd += ["-t", str(dur)]
