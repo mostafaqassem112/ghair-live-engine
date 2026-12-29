@@ -64,21 +64,24 @@ class Program:
         self.reply = pcm
         self.reply_pos = 0
         self.replies_played += 1
+        log("reply starts, programme paused at %.1fs" % (self.pos / RATE))
 
     def next_block(self, n=BLOCK):
-        idx = (self.pos + np.arange(n)) % self.total
+        """A reply pauses the programme: the cursor does not move while it plays,
+        so no line of the talk is lost and the talk resumes on the same word."""
         if self.reply is not None:
-            out = self.program[idx] * self.duck
+            out = np.zeros((n, CH), np.float32)
             take = min(n, len(self.reply) - self.reply_pos)
             if take > 0:
                 out[:take] += self.reply[self.reply_pos:self.reply_pos + take]
             self.reply_pos += n
             if self.reply_pos >= len(self.reply):
                 self.reply = None
-        else:
-            out = self.program[idx]
+                log("reply finished, programme resumes at %.1fs" % (self.pos / RATE))
+            return np.clip(out, -1.0, 1.0)
+        idx = (self.pos + np.arange(n)) % self.total
         self.pos = (self.pos + n) % self.total
-        return np.clip(out, -1.0, 1.0)
+        return self.program[idx]
 
 
 # Only these eight clips may ever reach the stream. Anything else is refused,
@@ -88,8 +91,6 @@ ALLOWED_CLIPS = {
     "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav",
 }
 
-# Comments that are never answered from the bank: money, complaints, abuse,
-# anything about a real person, and any request for a file, link or contact.
 BLOCKED = re.compile(
     r"(فلوس|تمويل|تحويل|حساب|بنك|فيزا|كريدت|اشتكي|شكوى|هاك|اختراق|سيء|زبالة|كره|"
     r"مصطفى|mostafa|رقم|عنوان|بيتك|فين ساكن|"
