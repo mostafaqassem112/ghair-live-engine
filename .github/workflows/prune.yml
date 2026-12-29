@@ -1,0 +1,23 @@
+name: prune
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: remove the segments from the tree
+        run: |
+          git config user.name ghair-bot
+          git config user.email bot@users.noreply.github.com
+          echo "before: $(ls seg_*.mp4 | wc -l) segments in the tree"
+          git rm --quiet seg_*.mp4
+          git commit -m "segments live only in the media release"
+          git push
+          echo "after: $(ls seg_*.mp4 2>/dev/null | wc -l) segments in the tree"
+          echo "git size: $(du -sh .git | cut -f1)"
