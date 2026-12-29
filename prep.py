@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Build what the director needs:
-  build/loop.mp4     video only, the segments joined in manifest order, keyframe
-                     every 2s, seamless because every segment is cut from the
-                     same periodic scene.
-  build/program.pcm  the loop's audio (each segment's own mix: music + voice),
-                     joined in the same order, 48k stereo s16le.
+  build/program.pcm  the programme audio (each segment's own mix: music + voice),
+                     joined in manifest order, 48k stereo s16le.
+  build/list.txt     the ffmpeg concat list: every segment in order, repeated
+                     enough times to cover a whole streaming run, so the video
+                     is streamed with -c copy and nothing has to be encoded.
   build/audio/reply_<clip>.pcm  every reply clip in the character's voice.
+  build/loop.mp4     only with --video, for the old single-file path.
 """
 import json
+import math
 import os
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(ROOT, "build")
@@ -81,13 +84,14 @@ def main():
     filters.append("%sconcat=n=%d:v=1:a=0[vout]" % ("".join(labels), len(segs)))
 
     loop = os.path.join(BUILD, "loop.mp4")
-    run(FF + inputs + ["-filter_complex", ";".join(filters), "-map", "[vout]",
-                       "-c:v", "libx264", "-preset", "veryfast",
-                       "-b:v", "6000k", "-maxrate", "6000k", "-bufsize", "12000k",
-                       "-profile:v", "high", "-level", "4.1",
-                       "-g", str(fps * 2), "-keyint_min", str(fps * 2),
-                       "-sc_threshold", "0", "-pix_fmt", "yuv420p",
-                       "-movflags", "+faststart", loop])
+    if "--video" in sys.argv:
+        run(FF + inputs + ["-filter_complex", ";".join(filters), "-map", "[vout]",
+                           "-c:v", "libx264", "-preset", "veryfast",
+                           "-b:v", "6000k", "-maxrate", "6000k", "-bufsize", "12000k",
+                           "-profile:v", "high", "-level", "4.1",
+                           "-g", str(fps * 2), "-keyint_min", str(fps * 2),
+                           "-sc_threshold", "0", "-pix_fmt", "yuv420p",
+                           "-movflags", "+faststart", loop])
 
     program = os.path.join(BUILD, "program.pcm")
     with open(program, "wb") as out:
@@ -101,13 +105,21 @@ def main():
         for ap in audio_parts:
             os.remove(ap)
 
+    total = sum(s["dur"] for s in segs)
+    passes = max(1, int(math.ceil(float(os.environ.get("COVER_MINUTES", "400")) * 60.0 / total)))
+    listing = os.path.join(BUILD, "list.txt")
+    with open(listing, "w", encoding="utf-8") as f:
+        for _ in range(passes):
+            for s in segs:
+                f.write("file '%s'\n" % os.path.join(ROOT, s["file"]))
+
     for name in ("clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
                  "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav"):
             to_pcm(os.path.join(ROOT, name),
                    os.path.join(BUILD, "audio", "reply_" + name + ".pcm"))
 
-    print("PREP OK loop=%d bytes program=%d bytes"
-          % (os.path.getsize(loop), os.path.getsize(program)))
+    print("PREP OK program=%d bytes list=%d passes covering %.1f min"
+          % (os.path.getsize(program), passes, passes * total / 60.0))
 
 
 if __name__ == "__main__":
