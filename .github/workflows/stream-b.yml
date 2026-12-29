@@ -43,6 +43,7 @@ jobs:
           t0=$(date +%s)
           gh release download media --pattern 'seg_*.mp4' --dir .
           gh release download media --pattern 'card_*.mp4' --dir .
+          gh release download media --pattern 'story_*.mp4' --dir .
           echo "RELEASE DOWNLOAD seconds $(( $(date +%s) - t0 )) for $(ls seg_*.mp4 | wc -l) files"
       - name: make sure ffmpeg is available
         run: |
