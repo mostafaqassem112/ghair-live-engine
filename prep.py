@@ -166,9 +166,14 @@ def main():
     for name in wanted:
         path = os.path.join(ROOT, name)
         if not os.path.exists(path):
-            p = subprocess.run(["gh", "release", "download", "media",
-                                "--pattern", name, "--dir", ROOT, "--clobber"],
-                               capture_output=True, text=True)
+            # the workflow unpacks a tarball, so there is no .git here and gh
+            # needs the repository named explicitly
+            cmd = ["gh", "release", "download", "media",
+                   "--pattern", name, "--dir", ROOT, "--clobber"]
+            repo = os.environ.get("GITHUB_REPOSITORY", "")
+            if repo:
+                cmd += ["-R", repo]
+            p = subprocess.run(cmd, capture_output=True, text=True)
             if p.returncode != 0 or not os.path.exists(path):
                 raise SystemExit("missing reply clip %s: %s"
                                  % (name, (p.stderr or "")[-500:]))
