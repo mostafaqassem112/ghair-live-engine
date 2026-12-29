@@ -128,10 +128,25 @@ def main():
     # one muxed programme: video copied, the level-corrected audio encoded once.
     # the stream plays this single file, so picture and sound share one timeline
     # and cannot drift apart no matter how the network throttles.
+    # every input must share one video timescale. the segments come from two
+    # different encoders (1/15360 up to seg_40, 1/30000 after it), and a concat
+    # copy across that change leaves a hole in the video timeline: the picture
+    # freezes for minutes while the audio runs on. remux each one to 1/15360
+    # first (stream copy, no re-encode, a fraction of a second each).
+    norm_dir = os.path.join(BUILD, "norm")
+    os.makedirs(norm_dir, exist_ok=True)
+    normed = []
+    for s in segs:
+        src_file = os.path.join(ROOT, s["file"])
+        dst_file = os.path.join(norm_dir, s["file"])
+        if not os.path.exists(dst_file) or os.path.getmtime(dst_file) < os.path.getmtime(src_file):
+            run(FF + ["-y", "-i", src_file, "-map", "0:v:0", "-c", "copy",
+                      "-video_track_timescale", "15360", "-an", dst_file])
+        normed.append(dst_file)
     onepass = os.path.join(BUILD, "list1.txt")
     with open(onepass, "w", encoding="utf-8") as f:
-        for s in segs:
-            f.write("file '%s'\nduration %s\n" % (os.path.join(ROOT, s["file"]), s["dur"]))
+        for s, nf in zip(segs, normed):
+            f.write("file '%s'\nduration %s\n" % (nf, s["dur"]))
     movie = os.path.join(BUILD, "program.mp4")
     run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
               "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
