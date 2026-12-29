@@ -52,6 +52,16 @@ jobs:
           t0=$(date +%s)
           python prep.py
           echo "PREP seconds $(( $(date +%s) - t0 ))"
+      - name: release download speed test
+        if: inputs.mode == 'drydl'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/rel
+          t0=$(date +%s)
+          gh release download media --pattern 'seg_*.mp4' --dir /tmp/rel
+          echo "RELEASE DOWNLOAD seconds $(( $(date +%s) - t0 )) for $(ls /tmp/rel | wc -l) files"
+          du -sh /tmp/rel
       - name: confirm what was built
         run: |
           python3 -c "import os;a=os.path.getsize('build/program.pcm');print('program seconds', a/4/48000)"
