@@ -33,6 +33,15 @@ def to_pcm(src, dst, dur=None):
     run(cmd)
 
 
+def duration_of(path):
+    p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                        "-of", "default=nw=1:nk=1", path], capture_output=True, text=True)
+    try:
+        return float(p.stdout.strip())
+    except ValueError:
+        return None
+
+
 def silence(dst, dur):
     run(FF + ["-f", "lavfi", "-i", "anullsrc=r=%s:cl=stereo" % RATE,
               "-t", str(dur), "-f", "s16le", dst])
@@ -49,6 +58,14 @@ def main():
         path = os.path.join(ROOT, s["file"])
         if not os.path.exists(path):
             raise SystemExit("missing segment: " + path)
+        # never trust a declared duration that is longer than the real file:
+        # a short video with padded audio would drift the whole loop
+        real = duration_of(path)
+        dur = s.get("dur") or real
+        if real and (dur is None or real < dur - 0.05):
+            dur = real
+        s = dict(s, dur=round(dur, 3))
+        segs[i] = s
         inputs += ["-t", str(s["dur"]), "-i", path]
         filters.append(
             "[%d:v]fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease,"
