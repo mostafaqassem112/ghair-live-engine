@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: probe | dry | stream
+        description: probe | dry | drydl | stream
         default: probe
         required: false
       video_id:
@@ -26,7 +26,7 @@ jobs:
       - name: read the live chat with no API key
         run: python chat.py probe "${{ inputs.video_id }}" 25 | tee -a "$GITHUB_STEP_SUMMARY"
   dry:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
+    if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'dry' || inputs.mode == 'drydl')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -40,15 +40,21 @@ jobs:
       - run: pip install --quiet numpy
       - name: reuse the built loop when the segments have not changed
         id: drycache
+        if: inputs.mode != 'drydl'
         uses: actions/cache@v4
         with:
           path: build
           key: livebuild-${{ hashFiles('manifest.json','seg_*.mp4','clip_*.wav') }}
       - name: build the loop and the audio program, and publish them for the stream
-        if: steps.drycache.outputs.cache-hit != 'true'
+        if: inputs.mode == 'drydl' || steps.drycache.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash build.sh publish
+        run: |
+          if [ "${{ inputs.mode }}" = "drydl" ]; then
+            bash build.sh
+          else
+            bash build.sh publish
+          fi
       - name: confirm what was built
         run: |
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=nw=1 build/loop.mp4
