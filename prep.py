@@ -61,12 +61,12 @@ def main():
         path = os.path.join(ROOT, s["file"])
         if not os.path.exists(path):
             raise SystemExit("missing segment: " + path)
-        # never trust a declared duration that is longer than the real file:
-        # a short video with padded audio would drift the whole loop
+        # the video is now streamed straight from these files, so the audio
+        # programme must follow the files' real length or the two drift apart
         real = duration_of(path)
-        dur = s.get("dur") or real
-        if real and (dur is None or real < dur - 0.05):
-            dur = real
+        dur = real or s.get("dur")
+        if dur is None:
+            raise SystemExit("no duration for segment: " + path)
         s = dict(s, dur=round(dur, 3))
         segs[i] = s
         inputs += ["-t", str(s["dur"]), "-i", path]
@@ -118,8 +118,9 @@ def main():
             to_pcm(os.path.join(ROOT, name),
                    os.path.join(BUILD, "audio", "reply_" + name + ".pcm"))
 
-    print("PREP OK program=%d bytes list=%d passes covering %.1f min"
-          % (os.path.getsize(program), passes, passes * total / 60.0))
+    print("PREP OK program=%d bytes %.3fs list=%d passes covering %.1f min"
+          % (os.path.getsize(program), os.path.getsize(program) / 4.0 / int(RATE),
+             passes, passes * total / 60.0))
 
 
 if __name__ == "__main__":
