@@ -250,6 +250,11 @@
       "gain": -2.9
     },
     {
+      "file": "story_41.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_41.mp4",
       "dur": 17.766,
       "audio": true,
@@ -272,6 +277,11 @@
       "dur": 18.633,
       "audio": true,
       "gain": 4.3
+    },
+    {
+      "file": "story_45.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_45.mp4",
@@ -298,6 +308,11 @@
       "gain": 4.4
     },
     {
+      "file": "story_49.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_49.mp4",
       "dur": 21.733,
       "audio": true,
@@ -314,6 +329,11 @@
       "dur": 19.3,
       "audio": true,
       "gain": 2.3
+    },
+    {
+      "file": "story_52.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_52.mp4",
@@ -334,6 +354,11 @@
       "gain": -0.1
     },
     {
+      "file": "story_55.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_55.mp4",
       "dur": 22.533,
       "audio": true,
@@ -352,6 +377,11 @@
       "gain": -0.5
     },
     {
+      "file": "story_58.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_58.mp4",
       "dur": 21.1,
       "audio": true,
@@ -368,6 +398,11 @@
       "dur": 26.346,
       "audio": true,
       "gain": -1.0
+    },
+    {
+      "file": "story_61.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_61.mp4",
@@ -394,6 +429,11 @@
       "gain": 3.2
     },
     {
+      "file": "story_65.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_65.mp4",
       "dur": 22.167,
       "audio": true,
@@ -410,6 +450,11 @@
       "dur": 19.882,
       "audio": true,
       "gain": 2.9
+    },
+    {
+      "file": "story_68.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_68.mp4",
@@ -430,6 +475,11 @@
       "gain": 3.2
     },
     {
+      "file": "story_71.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_71.mp4",
       "dur": 20.167,
       "audio": true,
@@ -446,6 +496,11 @@
       "dur": 20.608,
       "audio": true,
       "gain": -2.0
+    },
+    {
+      "file": "story_74.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_74.mp4",
@@ -466,6 +521,11 @@
       "gain": 0.5
     },
     {
+      "file": "story_77.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_77.mp4",
       "dur": 21.034,
       "audio": true,
@@ -482,6 +542,11 @@
       "dur": 21.61,
       "audio": true,
       "gain": -0.6
+    },
+    {
+      "file": "story_80.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_80.mp4",
@@ -502,6 +567,11 @@
       "gain": 3.0
     },
     {
+      "file": "story_83.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_83.mp4",
       "dur": 21.845,
       "audio": true,
@@ -518,6 +588,11 @@
       "dur": 21.933,
       "audio": true,
       "gain": 1.9
+    },
+    {
+      "file": "story_86.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_86.mp4",
@@ -538,6 +613,11 @@
       "gain": 0.4
     },
     {
+      "file": "story_89.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_89.mp4",
       "dur": 25.1,
       "audio": true,
@@ -556,6 +636,11 @@
       "gain": 2.3
     },
     {
+      "file": "story_92.mp4",
+      "dur": 5.0,
+      "audio": false
+    },
+    {
       "file": "seg_92.mp4",
       "dur": 17.834,
       "audio": true,
@@ -572,6 +657,11 @@
       "dur": 19.328,
       "audio": true,
       "gain": 0.0
+    },
+    {
+      "file": "story_95.mp4",
+      "dur": 5.0,
+      "audio": false
     },
     {
       "file": "seg_95.mp4",
