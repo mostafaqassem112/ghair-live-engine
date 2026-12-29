@@ -86,6 +86,11 @@ class Program:
 
 # Only these eight clips may ever reach the stream. Anything else is refused,
 # so no other code path can put audio on the air.
+REPLY_MAX_SEC = 5.0      # a single reply never runs longer than this
+BURST_GAP_SEC = 45.0     # talk gets the floor back for this long between bursts
+BURST_MAX = 5            # answer up to five in one go when the queue is short
+BURST_SMALL = 3          # when the queue is long, three at a time so the talk resumes
+
 ALLOWED_CLIPS = {
     "clip_hi.wav", "clip_who.wav", "clip_scared.wav", "clip_awake.wav",
     "clip_watch.wav", "clip_talk.wav", "clip_bye.wav", "clip_idle.wav",
@@ -95,7 +100,8 @@ BLOCKED = re.compile(
     r"(فلوس|تمويل|تحويل|حساب|بنك|فيزا|كريدت|اشتكي|شكوى|هاك|اختراق|سيء|زبالة|كره|"
     r"مصطفى|mostafa|رقم|عنوان|بيتك|فين ساكن|"
     r"http|www\.|\.com|\.net|لينك|رابط|ملف|صوره|صورة|ابعت|ابعث|حمّل|حمل|تحميل|"
-    r"ايميل|إيميل|باسورد|باسوورد|password|email|file|link|download|send me)",
+    r"ايميل|إيميل|باسورد|باسوورد|password|email|file|link|download|send me|"
+    r"غبي|حمار|تافه|قذر|حقير|وسخ|مقرف|خرا|عبيط|اهبل|كس|شرموط|زفت)",
     re.IGNORECASE)
 
 
@@ -122,6 +128,24 @@ def pick_reply(text, rules):
         log("refused a clip outside the bank: %r" % choice)
         return None
     return choice
+
+
+def build_burst(items):
+    """Join up to N clips into one pause: each cut to REPLY_MAX_SEC, 0.25 s apart."""
+    gap = np.zeros((int(0.25 * RATE), CH), np.float32)
+    parts = []
+    for i, (author, clip, text) in enumerate(items):
+        p = os.path.join(BUILD, "audio", "reply_" + clip + ".pcm")
+        if not os.path.exists(p):
+            log("missing reply clip", clip)
+            continue
+        pcm = load_pcm(p)[: int(REPLY_MAX_SEC * RATE)]
+        if parts:
+            parts.append(gap)
+        parts.append(pcm)
+    if not parts:
+        return None
+    return np.concatenate(parts)
 
 
 def chat_worker(video_id, q, stop):
@@ -194,7 +218,8 @@ def main():
     fps = int(man.get("fps", 30))
     started = time.monotonic()
     written = 0
-    last_reply = 0.0
+    pending = []
+    next_burst_at = 0.0
     last_beat = -1
     attempt = 0
     try:
@@ -233,19 +258,26 @@ def main():
                         prog.start_reply(load_pcm(os.path.join(BUILD, "audio", "reply_clip_hi.wav.pcm")))
                         log("SELF TEST reply injected")
                     try:
-                        m = q.get_nowait()
-                        if prog.reply is None and time.time() - last_reply > 6:
+                        while True:
+                            m = q.get_nowait()
                             clip = pick_reply(m.get("text", ""), rules)
-                            if clip:
-                                p = os.path.join(BUILD, "audio", "reply_" + clip + ".pcm")
-                                if os.path.exists(p):
-                                    prog.start_reply(load_pcm(p))
-                                    last_reply = time.time()
-                                    log("reply to %s: %s" % (m.get("author"), clip))
-                                else:
-                                    log("missing reply clip", clip)
+                            if clip and len(pending) < 50:
+                                pending.append((m.get("author"), clip,
+                                                (m.get("text") or "")[:60]))
                     except queue.Empty:
                         pass
+
+                    if prog.reply is None and pending and time.time() >= next_burst_at:
+                        n = len(pending) if len(pending) <= BURST_MAX else BURST_SMALL
+                        take, pending[:] = pending[:n], pending[n:]
+                        burst_pcm = build_burst(take)
+                        if burst_pcm is not None:
+                            prog.start_reply(burst_pcm)
+                            gap = BURST_GAP_SEC if len(pending) <= BURST_MAX else BURST_GAP_SEC * 2
+                            next_burst_at = time.time() + gap
+                            for a, c, t in take:
+                                log("reply to %s: %s (%d still queued) %r"
+                                    % (a, c, len(pending), t))
                     time.sleep(0.01)
             except (BrokenPipeError, ValueError) as e:
                 log("audio pipe broke: %s" % e)
