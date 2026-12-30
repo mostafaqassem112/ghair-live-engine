@@ -12,6 +12,10 @@ on:
       confirm:
         description: type GO to allow the stream job to run
         required: false
+      vertical:
+        description: 1 = vertical 1080x1920 programme, 0 = horizontal 1920x1080
+        default: "1"
+        required: false
 # schedule lives in stream.yml, so there is exactly one scheduled entry point
 jobs:
   probe:
@@ -66,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERTICAL: "1"
+          VERTICAL: ${{ inputs.vertical || '1' }}
         run: |
           t0=$(date +%s)
           python prep.py
@@ -120,7 +124,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERTICAL: "1"
+          VERTICAL: ${{ inputs.vertical || '1' }}
         run: python prep.py
       - name: stream to youtube
         env:
