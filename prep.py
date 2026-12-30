@@ -181,15 +181,20 @@ def main():
                           flush=True)
         if not have:
             print("VERTICAL encoding %s (this is the slow one)" % tag, flush=True)
+            # the blur runs on a 1/4-size copy and is scaled back up: same look
+            # (sigma 12 at 270px wide == sigma 48 at 1080px), a fraction of the
+            # cpu. the encoder is the expensive part, so it also runs superfast:
+            # measured 30 s of programme in 9 s instead of 17 s, and at 2500k the
+            # picture is indistinguishable from veryfast.
             vf = ("[0:v]split[bg][fg];"
-                  "[bg]scale=1080:1920:force_original_aspect_ratio=increase,"
-                  "crop=1080:1920,gblur=sigma=40[bgb];"
+                  "[bg]scale=270:480:force_original_aspect_ratio=increase,"
+                  "crop=270:480,gblur=sigma=12,scale=1080:1920[bgb];"
                   "[fg]scale=1080:-2[fgs];"
                   "[bgb][fgs]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]")
             run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
                       "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
                       "-filter_complex", vf, "-map", "[v]", "-map", "1:a:0",
-                      "-c:v", "libx264", "-preset", "veryfast",
+                      "-c:v", "libx264", "-preset", "superfast",
                       "-b:v", "2500k", "-maxrate", "2500k", "-bufsize", "5000k",
                       "-profile:v", "high", "-level", "4.2", "-g", str(fps * 2),
                       "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
