@@ -833,6 +833,54 @@
       "dur": 22.826,
       "audio": true,
       "gain": 0.9
+    },
+    {
+      "file": "film_madina.mp4",
+      "dur": 90.858,
+      "audio": true,
+      "gain": -2.4
+    },
+    {
+      "file": "film_metro.mp4",
+      "dur": 96.128,
+      "audio": true,
+      "gain": -2.4
+    },
+    {
+      "file": "film_tabaa.mp4",
+      "dur": 118.3,
+      "audio": true,
+      "gain": -1.0
+    },
+    {
+      "file": "film_bir_youssef.mp4",
+      "dur": 183.233,
+      "audio": true,
+      "gain": -3.6
+    },
+    {
+      "file": "film_cholera_1883.mp4",
+      "dur": 198.3,
+      "audio": true,
+      "gain": -1.3
+    },
+    {
+      "file": "film_school_archive.mp4",
+      "dur": 203.067,
+      "audio": true,
+      "gain": -8.5
+    },
+    {
+      "file": "film_tunis_heracleion.mp4",
+      "dur": 271.333,
+      "audio": true,
+      "gain": -2.9
+    },
+    {
+      "file": "film_ragel_1550.mp4",
+      "dur": 1023.421,
+      "audio": true,
+      "gain": 0.6
     }
   ]
 }
