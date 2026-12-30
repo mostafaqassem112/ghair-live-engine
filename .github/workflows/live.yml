@@ -92,6 +92,8 @@ jobs:
         run: |
           python3 -c "import os;a=os.path.getsize('build/program.pcm');print('program seconds', a/4/48000)"
           wc -l build/list.txt
+          ls -l build/program.mp4 build/program_vert.mp4 || true
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,codec_name -of csv=p=0 build/program.mp4
   stream:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'stream' && inputs.confirm == 'GO')
     concurrency:
