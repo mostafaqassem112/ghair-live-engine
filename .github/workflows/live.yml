@@ -135,4 +135,5 @@ jobs:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
           VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
           MAX_MINUTES: "240"
+          JOB_MINUTES: "355"
         run: python director.py
