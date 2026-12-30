@@ -64,5 +64,5 @@ jobs:
         env:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
           VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
-          MAX_MINUTES: ${{ inputs.minutes || '340' }}
+          MAX_MINUTES: ${{ inputs.minutes || '240' }}
         run: python director.py
