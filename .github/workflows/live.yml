@@ -1,4 +1,6 @@
 name: live
+permissions:
+  contents: write
 on:
   workflow_dispatch:
     inputs:

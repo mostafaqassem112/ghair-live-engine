@@ -1,4 +1,6 @@
 name: stream
+permissions:
+  contents: write
 # Half of a two-workflow relay: stream <-> stream-b. GitHub refuses a workflow
 # that listens to itself, so the two take turns. When one run ends cleanly the
 # other starts immediately, which keeps the stream up without a person and

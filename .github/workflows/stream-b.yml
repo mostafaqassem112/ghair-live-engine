@@ -1,4 +1,6 @@
 name: stream-b
+permissions:
+  contents: write
 # Other half of the relay. Nothing else triggers it: it only exists so the
 # chain never points a workflow at itself.
 on:
