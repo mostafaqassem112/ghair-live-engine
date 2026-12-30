@@ -232,6 +232,14 @@ def main():
     rtmp = os.environ.get("RTMP_URL", "rtmp://a.rtmp.youtube.com/live2").rstrip("/")
     video_id = os.environ.get("VIDEO_ID", "").strip()
     max_min = float(os.environ.get("MAX_MINUTES", "340"))
+    # the job itself has a hard cap (JOB_MINUTES), so the stream restarts ffmpeg
+    # in place instead of ending the job: that keeps the gap to the few seconds
+    # ffmpeg needs to reconnect. at most MAX_WINDOW_RESTARTS of those, then the
+    # job ends and the next run takes over.
+    job_min = float(os.environ.get("JOB_MINUTES", "0") or 0)
+    job_started = time.monotonic()
+    window_restarts = 0
+    MAX_WINDOW_RESTARTS = 2
     self_test = bool(os.environ.get("SELF_TEST_REPLY"))
 
     adir = os.path.join(BUILD, "audio")
@@ -279,6 +287,9 @@ def main():
     else:
         log("no VIDEO_ID, running as a plain loop")
 
+    def budget_spent():
+        return job_min > 0 and (time.monotonic() - job_started) > (job_min - 12) * 60
+
     fps = int(man.get("fps", 30))
     started = time.monotonic()
     written = 0
@@ -287,12 +298,20 @@ def main():
     next_burst_at = 0.0
     last_beat = -1
     attempt = 0
+    restart_window = False
     try:
         while True:
             attempt += 1
             if time.monotonic() - started > max_min * 60:
-                log("run window finished, stopping cleanly")
-                return 0
+                if window_restarts < MAX_WINDOW_RESTARTS and not budget_spent():
+                    window_restarts += 1
+                    started = time.monotonic()
+                    written = 0
+                    log("run window finished, restarting ffmpeg in place "
+                        "(%d of %d)" % (window_restarts, MAX_WINDOW_RESTARTS))
+                else:
+                    log("run window finished, stopping cleanly")
+                    return 0
             log("STREAM START %s (attempt %d)"
                 % (datetime.datetime.now().astimezone().isoformat(), attempt))
             ff = subprocess.Popen(cmd, stdin=subprocess.PIPE,
@@ -318,7 +337,16 @@ def main():
                         log("ffmpeg exited with %s" % ff.returncode)
                         break
                     elapsed = time.monotonic() - started
+                    if budget_spent():
+                        log("job time budget reached, stopping cleanly")
+                        return 0
                     if elapsed > max_min * 60:
+                        if window_restarts < MAX_WINDOW_RESTARTS and not budget_spent():
+                            window_restarts += 1
+                            log("run window finished, restarting ffmpeg in place "
+                                "(%d of %d)" % (window_restarts, MAX_WINDOW_RESTARTS))
+                            restart_window = True
+                            break
                         log("run window finished, stopping cleanly")
                         return 0
                     # no wall-clock pacing: the pipe itself sets the rate, so the
@@ -420,6 +448,11 @@ def main():
                     ff.wait(timeout=10)
                 except Exception:
                     ff.kill()
+            if restart_window:
+                # a fresh ffmpeg means a fresh audio timeline, so the window
+                # clock and the written counter start again from zero
+                restart_window = False
+                started = time.monotonic()
             written = int((time.monotonic() - started) * RATE)
             log("restarting ffmpeg in 5s")
             time.sleep(5)
