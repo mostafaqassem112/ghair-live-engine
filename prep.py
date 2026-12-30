@@ -208,7 +208,16 @@ def main():
                 print("VERTICAL published %s rc=%d %s" % (tag, up.returncode,
                                                           (up.stderr or "")[-200:]),
                       flush=True)
-        movie = vert_movie
+        # director.py always streams build/program.mp4, whatever the canvas, so
+        # the vertical programme is hard-linked into that name (same bytes, no
+        # second copy on disk).
+        if os.path.exists(movie):
+            os.remove(movie)
+        try:
+            os.link(vert_movie, movie)
+        except OSError:
+            import shutil
+            shutil.copyfile(vert_movie, movie)
     else:
         run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
                   "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
