@@ -835,6 +835,78 @@
       "gain": 0.9
     },
     {
+      "file": "seg_116.mp4",
+      "dur": 21.4,
+      "audio": true,
+      "gain": 3.3
+    },
+    {
+      "file": "seg_117.mp4",
+      "dur": 23.2,
+      "audio": true,
+      "gain": 4.2
+    },
+    {
+      "file": "seg_118.mp4",
+      "dur": 23.788,
+      "audio": true,
+      "gain": 5.0
+    },
+    {
+      "file": "seg_119.mp4",
+      "dur": 21.267,
+      "audio": true,
+      "gain": 5.2
+    },
+    {
+      "file": "seg_120.mp4",
+      "dur": 24.3,
+      "audio": true,
+      "gain": 5.4
+    },
+    {
+      "file": "seg_121.mp4",
+      "dur": 21.68,
+      "audio": true,
+      "gain": 7.1
+    },
+    {
+      "file": "seg_122.mp4",
+      "dur": 21.6,
+      "audio": true,
+      "gain": 1.5
+    },
+    {
+      "file": "seg_123.mp4",
+      "dur": 21.267,
+      "audio": true,
+      "gain": 2.1
+    },
+    {
+      "file": "seg_124.mp4",
+      "dur": 20.995,
+      "audio": true,
+      "gain": 2.8
+    },
+    {
+      "file": "seg_128.mp4",
+      "dur": 19.0,
+      "audio": true,
+      "gain": -2.6
+    },
+    {
+      "file": "seg_129.mp4",
+      "dur": 23.8,
+      "audio": true,
+      "gain": -1.2
+    },
+    {
+      "file": "seg_130.mp4",
+      "dur": 20.267,
+      "audio": true,
+      "gain": -0.7
+    },
+    {
       "file": "film_madina.mp4",
       "dur": 90.858,
       "audio": true,
