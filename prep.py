@@ -149,10 +149,66 @@ def main():
         for s, nf in zip(segs, normed):
             f.write("file '%s'\nduration %s\n" % (nf, s["dur"]))
     movie = os.path.join(BUILD, "program.mp4")
-    run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
-              "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
-              "-map", "0:v:0", "-map", "1:a:0",
-              "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", movie])
+    vertical = os.environ.get("VERTICAL", "0") == "1"
+    if vertical:
+        # a vertical canvas cannot be stream-copied: the picture has to be
+        # re-composed (film full width in the middle, the same film enlarged and
+        # blurred behind it). that is a real encode of the whole programme, so
+        # the result is built once and cached on the release, keyed by the
+        # manifest, and every later run downloads it instead of re-encoding.
+        import hashlib
+        h = hashlib.sha256(open(os.path.join(ROOT, "manifest.json"), "rb").read())
+        for name in sorted(os.listdir(ROOT)):
+            if name.endswith(".mp4") or name.endswith(".wav"):
+                h.update(name.encode())
+                h.update(str(os.path.getsize(os.path.join(ROOT, name))).encode())
+        tag = "vert-" + h.hexdigest()[:16]
+        vert_movie = os.path.join(BUILD, "program_vert.mp4")
+        token = os.environ.get("GH_TOKEN", "")
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        have = False
+        if token and repo and os.environ.get("VERTICAL_CACHE", "1") == "1":
+            probe = subprocess.run(["gh", "release", "view", tag, "-R", repo],
+                                   capture_output=True, text=True)
+            if probe.returncode == 0:
+                print("VERTICAL cache hit %s" % tag, flush=True)
+                dl = subprocess.run(["gh", "release", "download", tag, "-R", repo,
+                                     "--pattern", "program_vert.mp4", "--dir", BUILD,
+                                     "--clobber"], capture_output=True, text=True)
+                have = dl.returncode == 0 and os.path.exists(vert_movie)
+                if not have:
+                    print("VERTICAL cache download failed: %s" % (dl.stderr or "")[-300:],
+                          flush=True)
+        if not have:
+            print("VERTICAL encoding %s (this is the slow one)" % tag, flush=True)
+            vf = ("[0:v]split[bg][fg];"
+                  "[bg]scale=1080:1920:force_original_aspect_ratio=increase,"
+                  "crop=1080:1920,gblur=sigma=40[bgb];"
+                  "[fg]scale=1080:-2[fgs];"
+                  "[bgb][fgs]overlay=(W-w)/2:(H-h)/2,format=yuv420p[v]")
+            run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
+                      "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
+                      "-filter_complex", vf, "-map", "[v]", "-map", "1:a:0",
+                      "-c:v", "libx264", "-preset", "veryfast",
+                      "-b:v", "2500k", "-maxrate", "2500k", "-bufsize", "5000k",
+                      "-profile:v", "high", "-level", "4.2", "-g", str(fps * 2),
+                      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                      "-shortest", "-movflags", "+faststart", vert_movie])
+            if token and repo:
+                up = subprocess.run(["gh", "release", "create", tag, "-R", repo,
+                                     "--title", "vertical programme " + tag,
+                                     "--notes", "1080x1920 build of the programme; "
+                                                "safe to delete, it is rebuilt on demand",
+                                     vert_movie], capture_output=True, text=True)
+                print("VERTICAL published %s rc=%d %s" % (tag, up.returncode,
+                                                          (up.stderr or "")[-200:]),
+                      flush=True)
+        movie = vert_movie
+    else:
+        run(FF + ["-f", "concat", "-safe", "0", "-i", onepass,
+                  "-f", "s16le", "-ar", RATE, "-ac", "2", "-i", program,
+                  "-map", "0:v:0", "-map", "1:a:0",
+                  "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", movie])
 
     # every clip the rules can ask for. the new voice bank lives on the release,
     # not in git, so a missing one is pulled down with gh before it is converted.
