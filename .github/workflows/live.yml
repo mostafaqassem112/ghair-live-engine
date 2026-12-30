@@ -63,6 +63,10 @@ jobs:
           fi
       - run: pip install --quiet numpy
       - name: build the audio programme and the concat list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERTICAL: "1"
         run: |
           t0=$(date +%s)
           python prep.py
@@ -113,6 +117,10 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install --quiet numpy
       - name: build the loop and the audio program
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERTICAL: "1"
         run: python prep.py
       - name: stream to youtube
         env:
