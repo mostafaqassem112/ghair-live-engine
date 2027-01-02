@@ -1,6 +1,7 @@
 name: stream-b
 permissions:
   contents: write
+  actions: write
 # Other half of the relay. Nothing else triggers it: it only exists so the
 # chain never points a workflow at itself.
 on:
@@ -67,5 +68,16 @@ jobs:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
           VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
           MAX_MINUTES: ${{ inputs.minutes || '240' }}
-          JOB_MINUTES: "355"
+          JOB_MINUTES: "300"
         run: python director.py
+
+      # after this job ends for ANY reason (success, failure, cancellation) start
+      # the next run ourselves: the cron and the workflow_run events proved
+      # unreliable, and a dead chain means dead air until a human notices.
+      - name: hand over to the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run stream.yml -R "$GH_REPO" --ref main || echo "handover dispatch failed"
