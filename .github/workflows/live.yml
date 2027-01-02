@@ -1,6 +1,7 @@
 name: live
 permissions:
   contents: write
+  actions: write
 on:
   workflow_dispatch:
     inputs:
@@ -100,7 +101,7 @@ jobs:
       group: live-stream
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 420
     steps:
       - name: fetch the repo as a tarball instead of a git clone
         run: curl -sSL --retry 3 "https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}" | tar xz --strip-components=1 -C .
@@ -135,5 +136,16 @@ jobs:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
           VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
           MAX_MINUTES: "240"
-          JOB_MINUTES: "355"
+          JOB_MINUTES: "300"
         run: python director.py
+
+      # after this job ends for ANY reason (success, failure, cancellation) start
+      # the next run ourselves: the cron and the workflow_run events proved
+      # unreliable, and a dead chain means dead air until a human notices.
+      - name: hand over to the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run stream.yml -R "$GH_REPO" --ref main || echo "handover dispatch failed"
