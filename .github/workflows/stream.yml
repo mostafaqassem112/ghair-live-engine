@@ -1,4 +1,6 @@
 name: stream
+permissions:
+  contents: write
 # Half of a two-workflow relay: stream <-> stream-b. GitHub refuses a workflow
 # that listens to itself, so the two take turns. When one run ends cleanly the
 # other starts immediately, which keeps the stream up without a person and
@@ -8,7 +10,7 @@ on:
     workflows: ["stream-b"]
     types: [completed]
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       video_id:
@@ -46,6 +48,9 @@ jobs:
           fi
           t0=$(date +%s)
           gh release download media --pattern 'seg_*.mp4' --dir .
+          gh release download media --pattern 'card_*.mp4' --dir .
+          gh release download media --pattern 'story_*.mp4' --dir .
+          gh release download media --pattern 'film_*.mp4' --dir .
           echo "RELEASE DOWNLOAD seconds $(( $(date +%s) - t0 )) for $(ls seg_*.mp4 | wc -l) files"
       - name: make sure ffmpeg is available
         run: |
@@ -56,10 +61,15 @@ jobs:
           sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
       - run: pip install --quiet numpy
       - name: build the audio programme and the concat list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERTICAL: "1"
         run: python prep.py
       - name: stream to youtube
         env:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
           VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
-          MAX_MINUTES: ${{ inputs.minutes || '340' }}
+          MAX_MINUTES: ${{ inputs.minutes || '240' }}
+          JOB_MINUTES: "355"
         run: python director.py
