@@ -1,6 +1,7 @@
 name: stream
 permissions:
   contents: write
+  actions: write
 # Half of a two-workflow relay: stream <-> stream-b. GitHub refuses a workflow
 # that listens to itself, so the two take turns. When one run ends cleanly the
 # other starts immediately, which keeps the stream up without a person and
@@ -71,5 +72,16 @@ jobs:
           STREAM_KEY: ${{ secrets.STREAM_KEY }}
           VIDEO_ID: ${{ inputs.video_id || 'fMai49K7WfY' }}
           MAX_MINUTES: ${{ inputs.minutes || '240' }}
-          JOB_MINUTES: "355"
+          JOB_MINUTES: "300"
         run: python director.py
+
+      # after this job ends for ANY reason (success, failure, cancellation) start
+      # the next run ourselves: the cron and the workflow_run events proved
+      # unreliable, and a dead chain means dead air until a human notices.
+      - name: hand over to the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run stream-b.yml -R "$GH_REPO" --ref main || echo "handover dispatch failed"
